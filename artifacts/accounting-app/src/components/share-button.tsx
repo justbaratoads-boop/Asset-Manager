@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Share2, MessageCircle, Mail, Copy, Check } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -11,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useGetCompanySettings } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
+import type { PaperSize } from "@/lib/mobile-print";
 
 import { cn } from "@/lib/utils";
 
@@ -26,6 +28,7 @@ interface ShareButtonProps {
   label?: string;
   pdfElementId?: string;
   pdfFilename?: string;
+  getPdfHtml?: () => { html: string; paperSize?: PaperSize };
 }
 
 export function ShareButton({
@@ -40,6 +43,7 @@ export function ShareButton({
   label = "Share",
   pdfElementId,
   pdfFilename,
+  getPdfHtml,
 }: ShareButtonProps) {
   const { data: companySettings } = useGetCompanySettings();
   const { toast } = useToast();
@@ -50,22 +54,40 @@ export function ShareButton({
   const shareUrl = url || (typeof window !== "undefined" ? window.location.href : "");
 
   const fullText = customText || `*${title}*\n${businessName}${summaryText ? `\n${summaryText}` : ""}\n\nLink: ${shareUrl}`;
+  const hasPdfSupport = Boolean(getPdfHtml || pdfElementId);
+  const supportsNativeShare =
+    Capacitor.isNativePlatform() || (typeof navigator !== "undefined" && typeof navigator.share === "function");
 
   const sharePdfIfAvailable = async (): Promise<boolean> => {
-    if (!pdfElementId) return false;
-    const el = document.getElementById(pdfElementId);
-    if (!el) return false;
+    if (!hasPdfSupport) return false;
 
     setIsGeneratingPdf(true);
-    toast({ title: "Preparing PDF for sharing..." });
+    toast({ title: "Preparing PDF..." });
     try {
-      const { generatePdfBlob, sharePdfFile } = await import("@/lib/mobile-print");
+      const { generatePdfBlob, generatePdfBlobFromHtml, sharePdfFile } = await import("@/lib/mobile-print");
       const filename = pdfFilename || `${title.toLowerCase().replace(/[^a-z0-9]/g, "-")}.pdf`;
-      const blob = await generatePdfBlob(el, filename);
-      await sharePdfFile({ blob, filename, title });
-      return true;
+
+      let blob: Blob | null = null;
+      if (getPdfHtml) {
+        const { html, paperSize = "a4" } = getPdfHtml();
+        blob = await generatePdfBlobFromHtml(html, filename, paperSize);
+      } else if (pdfElementId) {
+        const el = document.getElementById(pdfElementId);
+        if (el) {
+          blob = await generatePdfBlob(el, filename);
+        }
+      }
+
+      if (!blob) return false;
+
+      const res = await sharePdfFile({ blob, filename, title });
+      if (res.ok && res.method === "download") {
+        toast({ title: "PDF downloaded!", description: "You can attach the downloaded PDF in WhatsApp." });
+      }
+      return res.ok;
     } catch (err: any) {
-      console.warn("PDF generation/sharing error:", err);
+      console.error("PDF generation/sharing error:", err);
+      toast({ title: "Could not generate PDF", variant: "destructive" });
       return false;
     } finally {
       setIsGeneratingPdf(false);
@@ -73,7 +95,7 @@ export function ShareButton({
   };
 
   const handleWhatsApp = async () => {
-    if (pdfElementId) {
+    if (hasPdfSupport) {
       const shared = await sharePdfIfAvailable();
       if (shared) return;
     }
@@ -99,7 +121,7 @@ export function ShareButton({
   };
 
   const handleNativeShare = async () => {
-    if (pdfElementId) {
+    if (hasPdfSupport) {
       const shared = await sharePdfIfAvailable();
       if (shared) return;
     }
@@ -123,9 +145,14 @@ export function ShareButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant={variant} size={size} className={cn("h-8 px-2 sm:px-3 text-xs gap-1 sm:gap-1.5", className)}>
+        <Button
+          variant={variant}
+          size={size}
+          disabled={isGeneratingPdf}
+          className={cn("h-8 px-2 sm:px-3 text-xs gap-1 sm:gap-1.5", className)}
+        >
           <Share2 className="h-3.5 w-3.5" />
-          {showText && <span className="hidden xs:inline sm:inline">{label}</span>}
+          {showText && <span className="hidden xs:inline sm:inline">{isGeneratingPdf ? "..." : label}</span>}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
@@ -135,7 +162,7 @@ export function ShareButton({
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleWhatsApp} className="gap-2 cursor-pointer text-xs">
           <MessageCircle className="h-4 w-4 text-emerald-600" />
-          <span>WhatsApp</span>
+          <span>{hasPdfSupport ? "WhatsApp (PDF)" : "WhatsApp"}</span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={handleEmail} className="gap-2 cursor-pointer text-xs">
           <Mail className="h-4 w-4 text-blue-600" />
@@ -145,10 +172,10 @@ export function ShareButton({
           {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4 text-slate-600" />}
           <span>{copied ? "Copied!" : "Copy Link"}</span>
         </DropdownMenuItem>
-        {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
+        {supportsNativeShare && (
           <DropdownMenuItem onClick={handleNativeShare} className="gap-2 cursor-pointer text-xs">
             <Share2 className="h-4 w-4 text-primary" />
-            <span>More Options...</span>
+            <span>{hasPdfSupport ? "Share PDF / More..." : "More Options..."}</span>
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

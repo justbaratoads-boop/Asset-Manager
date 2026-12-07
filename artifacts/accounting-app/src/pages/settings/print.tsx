@@ -538,7 +538,7 @@ export default function PrintSettings() {
       <Card>
         <CardHeader><CardTitle className="text-base flex items-center gap-2"><Printer className="h-4 w-4" />Paper / Printer Type</CardTitle></CardHeader>
         <CardContent>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {PAPER_TYPES.map(pt => {
               const selected = settings.printerType === pt.value;
               return (
@@ -575,7 +575,7 @@ export default function PrintSettings() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
             {layouts.map(({ style, name, desc, Preview }) => {
               const selected = settings.layoutStyle === style;
               return (
@@ -631,7 +631,7 @@ export default function PrintSettings() {
           <div className="space-y-1">
             <Label>Invoice Copies</Label>
             <Select value={settings.invoiceCopies} onValueChange={v => set("invoiceCopies", v as any)}>
-              <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full sm:w-52"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="1">1 Copy (Original)</SelectItem>
                 <SelectItem value="2">2 Copies (Original + Duplicate)</SelectItem>
@@ -656,7 +656,7 @@ export default function PrintSettings() {
       <Card>
         <CardHeader><CardTitle className="text-base">Fields to Print</CardTitle></CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             {[
               { key: "showLogo", label: "Company Logo" },
               { key: "showCompanyName", label: "Company Name" },

@@ -64,6 +64,7 @@ function buildInvoiceHtml(inv: any, company: any, ps: any, batches: any[] = []):
   const showHsn = !isKaccha && ps.showHsnCode !== false;
   const showBank = !isKaccha && ps.showBankDetails !== false;
   const showSig = ps.showSignatureLine !== false;
+  const showCompanyName = ps.showCompanyName !== false;
   const showAddr = ps.showAddress !== false;
   const showGstin = !isKaccha && ps.showGstin !== false;
   const showPartyGstin = !isKaccha && ps.showPartyGstin !== false;
@@ -77,7 +78,7 @@ function buildInvoiceHtml(inv: any, company: any, ps: any, batches: any[] = []):
   const logoHtml = showLogo && co?.logoUrl
     ? `<img class="co-logo" src="${co.logoUrl}" alt="Logo">`
     : "";
-  const coName = co?.companyName || co?.name || "";
+  const coName = showCompanyName ? (co?.companyName || co?.name || "") : "";
   const coAddr = showAddr ? [co?.address, co?.city, co?.state, co?.pincode].filter(Boolean).join(", ") : "";
   const coGstin = showGstin && co?.gstin ? `GSTIN: ${co.gstin}` : "";
 
@@ -110,7 +111,6 @@ function buildInvoiceHtml(inv: any, company: any, ps: any, batches: any[] = []):
     const qty = Number(item.quantity) || 0;
     const rate = Number(item.rate) || 0;
     const discPct = Number(item.discountPct) || 0;
-    const factor = 1 - discPct / 100;
     const gstPct = Number(item.gstPct) || 0;
     const baseRate = item.gstInclusive && gstPct > 0 ? Number((rate / (1 + gstPct / 100)).toFixed(2)) : rate;
     const baseAmount = qty * baseRate * (1 - discPct / 100);
@@ -129,14 +129,14 @@ function buildInvoiceHtml(inv: any, company: any, ps: any, batches: any[] = []):
 
     return `
     <tr>
-      <td class="tc">${i + 1}</td>
-      <td class="tl">${item.itemName || ""}${batchLabel ? `<div style="font-size:0.8em;color:#2563eb;margin-top:2px;">${batchLabel}</div>` : ""}${item.description ? `<div style="font-size:.82em;color:#6b7280;font-style:italic;margin-top:1px">${item.description}</div>` : ""}</td>
-      ${showHsn ? `<td class="tc">${item.hsnCode || ""}</td>` : ""}
-      <td class="tr">${item.quantity} ${item.unit || ""}</td>
-      <td class="tr">${fmtN(itemBaseRate(item))}</td>
-      ${hasDiscount ? `<td class="tr">${item.discountPct || 0}%</td>` : ""}
-      ${showGstInfo ? `<td class="tr">${item.gstPct || 0}%</td>` : ""}
-      <td class="tr"><strong>${fmtN(baseAmount)}</strong></td>
+      <td class="tc col-num">${i + 1}</td>
+      <td class="tl col-item">${item.itemName || ""}${batchLabel ? `<div style="font-size:0.8em;color:#2563eb;margin-top:2px;">${batchLabel}</div>` : ""}${item.description ? `<div style="font-size:.82em;color:#6b7280;font-style:italic;margin-top:1px">${item.description}</div>` : ""}</td>
+      ${showHsn ? `<td class="tc col-hsn">${item.hsnCode || ""}</td>` : ""}
+      <td class="tr col-qty">${item.quantity} ${item.unit || ""}</td>
+      <td class="tr col-rate">${fmtN(itemBaseRate(item))}</td>
+      ${hasDiscount ? `<td class="tr col-disc">${item.discountPct || 0}%</td>` : ""}
+      ${showGstInfo ? `<td class="tr col-gst">${item.gstPct || 0}%</td>` : ""}
+      <td class="tr col-amt"><strong>${fmtN(baseAmount)}</strong></td>
     </tr>`;
   }).join("");
 
@@ -180,7 +180,7 @@ function buildInvoiceHtml(inv: any, company: any, ps: any, batches: any[] = []):
   const sigHtml = showSig ? `
     <div class="sigs">
       <div class="sig-blk"><div class="sig-line"></div><div class="sig-lbl">Customer Signature</div></div>
-      <div class="sig-blk"><div class="sig-line"></div><div class="sig-lbl">For ${coName}<br>Authorised Signatory</div></div>
+      <div class="sig-blk"><div class="sig-line"></div><div class="sig-lbl">${coName ? `For ${coName}<br>` : ""}Authorised Signatory</div></div>
     </div>` : "";
 
   const notesHtml = inv?.notes ? `<div class="terms"><div class="sec-label">Notes / Additional Details</div><div style="white-space: pre-wrap;">${inv.notes}</div></div>` : "";
@@ -189,229 +189,284 @@ function buildInvoiceHtml(inv: any, company: any, ps: any, batches: any[] = []):
 
   return `<div class="invoice">
   <div class="inv-header">
-    <div class="co-info">${logoHtml}<div class="co-text"><div class="co-name">${coName}</div>${coAddr ? `<div class="co-addr">${coAddr}</div>` : ""}${coGstin ? `<div class="co-gstin">${coGstin}</div>` : ""}${co?.phone ? `<div class="co-phone">${co.phone}</div>` : ""}</div></div>
+    <div class="co-info">${logoHtml}<div class="co-text">${coName ? `<div class="co-name">${coName}</div>` : ""}${coAddr ? `<div class="co-addr">${coAddr}</div>` : ""}${coGstin ? `<div class="co-gstin">${coGstin}</div>` : ""}${co?.phone ? `<div class="co-phone">${co.phone}</div>` : ""}</div></div>
     <div class="inv-meta"><div class="inv-title">${billTitle}</div><div class="inv-num">#${inv?.invoiceNumber || ""}</div><div class="inv-date">Date: ${inv?.date ? new Date(inv.date).toLocaleDateString("en-IN") : ""}</div></div>
   </div>
-  <div class="bill-to">
-    <div class="bt-label">Bill To</div>
-    <div class="bt-name">${inv?.partyName || inv?.customerName || "—"}</div>
-    ${showPartyGstin && inv?.partyGstin ? `<div class="bt-gstin">GSTIN: ${inv.partyGstin}</div>` : ""}
-    ${inv?.billingAddress ? `<div class="bt-addr">${inv.billingAddress}</div>` : ""}
+  <div class="inv-body">
+    <div class="bill-to">
+      <div class="bt-label">Bill To</div>
+      <div class="bt-name">${inv?.partyName || inv?.customerName || "—"}</div>
+      ${showPartyGstin && inv?.partyGstin ? `<div class="bt-gstin">GSTIN: ${inv.partyGstin}</div>` : ""}
+      ${inv?.billingAddress ? `<div class="bt-addr">${inv.billingAddress}</div>` : ""}
+    </div>
+    <div class="table-wrap">
+      <table class="items-tbl">
+        <thead><tr>
+          <th class="tc col-num">#</th>
+          <th class="tl col-item">Item</th>
+          ${showHsn ? '<th class="tc col-hsn">HSN</th>' : ""}
+          <th class="tr col-qty">Qty</th>
+          <th class="tr col-rate">Rate</th>
+          ${hasDiscount ? '<th class="tr col-disc">Disc%</th>' : ""}
+          ${showGstInfo ? '<th class="tr col-gst">GST%</th>' : ""}
+          <th class="tr col-amt">Amount</th>
+        </tr></thead>
+        <tbody>${itemRows}</tbody>
+      </table>
+    </div>
+    <div class="inv-footer"><div class="totals">${totalsHtml}</div></div>
+    ${notesHtml}${termsHtml}${bankHtml}${sigHtml}${footerHtml}
   </div>
-  <table class="items-tbl">
-    <thead><tr>
-      <th class="tc" style="width: 36px;">#</th>
-      <th class="tl">Item</th>
-      ${showHsn ? '<th class="tc" style="width: 80px;">HSN</th>' : ""}
-      <th class="tr" style="width: 75px;">Qty</th>
-      <th class="tr" style="width: 90px;">Rate</th>
-      ${hasDiscount ? '<th class="tr" style="width: 65px;">Disc%</th>' : ""}
-      ${showGstInfo ? '<th class="tr" style="width: 65px;">GST%</th>' : ""}
-      <th class="tr" style="width: 100px;">Amount</th>
-    </tr></thead>
-    <tbody>${itemRows}</tbody>
-  </table>
-  <div class="inv-footer"><div class="totals" style="width: 100%; max-width: 300px; margin-left: auto;">${totalsHtml}</div></div>
-  ${notesHtml}${termsHtml}${bankHtml}${sigHtml}${footerHtml}
 </div>`;
 }
 
 const BASE_CSS = `
   *{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-  .invoice{width:100%;max-width:100%;overflow-x:auto;}
+  .invoice{width:100%;max-width:100%;color:inherit;}
   .tr{text-align:right !important;white-space:nowrap;}
   .tl{text-align:left !important;}
   .tc{text-align:center !important;white-space:nowrap;}
-  .co-info{display:flex;align-items:flex-start;gap:10px}
-  .co-logo{height:52px;width:auto;object-fit:contain;flex-shrink:0}
-  .inv-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:12px;}
-  .inv-meta{text-align:right}
-  .inv-num{font-family:monospace;font-size:.9em;margin-top:3px}
-  .inv-date{font-size:.88em;color:#555;margin-top:2px}
-  .bill-to{padding:8px 0;margin-bottom:14px;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb}
-  .bt-label{font-size:.75em;text-transform:uppercase;color:#6b7280;margin-bottom:2px}
-  .bt-name{font-weight:700;font-size:1.05em}
-  .bt-gstin,.bt-addr{font-size:.85em;color:#555;margin-top:2px}
+  .inv-header{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px;}
+  .co-info{display:flex;align-items:flex-start;gap:10px;flex:1 1 0%;min-width:0;}
+  .co-text{flex:1 1 0%;min-width:0;overflow-wrap:break-word;word-break:break-word;}
+  .co-logo{height:48px;width:auto;max-width:96px;object-fit:contain;flex-shrink:0;}
+  .inv-meta{flex:0 0 auto;text-align:right;max-width:45%;}
+  .inv-title{font-weight:700;line-height:1.15;white-space:nowrap;}
+  .inv-num{font-family:monospace;font-size:.9em;margin-top:3px;white-space:nowrap;}
+  .inv-date{font-size:.88em;color:#555;margin-top:2px;white-space:nowrap;}
+  .inv-body{width:100%;}
+  .bill-to{padding:8px 0;margin-bottom:14px;border-top:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;}
+  .bt-label{font-size:.75em;text-transform:uppercase;color:#6b7280;margin-bottom:2px;letter-spacing:.04em;}
+  .bt-name{font-weight:700;font-size:1.05em;}
+  .bt-gstin,.bt-addr{font-size:.85em;color:#555;margin-top:2px;overflow-wrap:break-word;}
+  .table-wrap{width:100%;overflow-x:auto;}
   .items-tbl{width:100%;border-collapse:collapse;margin-bottom:14px;table-layout:auto;}
-  .items-tbl th, .items-tbl td{vertical-align:top;word-break:normal;overflow-wrap:break-word;}
-  .items-tbl th.tr, .items-tbl td.tr{text-align:right !important;}
-  .items-tbl th.tl, .items-tbl td.tl{text-align:left !important;}
-  .items-tbl th.tc, .items-tbl td.tc{text-align:center !important;}
-  .inv-footer{display:flex;justify-content:flex-end;margin-bottom:14px}
-  .bank{font-size:.83em;color:#444;margin-bottom:12px;padding-top:12px;border-top:1px solid #e5e7eb}
-  .sec-label{font-weight:600;font-size:.75em;text-transform:uppercase;color:#6b7280;margin-bottom:4px;letter-spacing:.04em}
-  .totals{width:100%}
-  .tot-row{display:flex;justify-content:space-between;padding:2px 0;font-size:.9em}
-  .tot-row.grand{font-weight:700;font-size:1.05em;border-top:1px solid #9ca3af;padding-top:4px;margin-top:3px}
-  .tot-row.paid{color:#16a34a}
-  .tot-row.due{color:#dc2626;font-weight:600}
-  .tot-row.disc{color:#dc2626}
-  .sigs{display:flex;justify-content:space-between;margin-top:36px;flex-wrap:wrap;gap:16px;}
-  .sig-blk{text-align:center}
-  .sig-line{border-bottom:1px solid #9ca3af;width:150px;height:44px;margin-bottom:5px}
-  .sig-lbl{font-size:.78em;color:#6b7280}
-  .terms{margin-top:12px;font-size:.8em;color:#6b7280;padding-top:8px;border-top:1px solid #e5e7eb}
-  .bill-ftr{margin-top:14px;text-align:center;font-size:.83em;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:8px}
+  .items-tbl th,.items-tbl td{vertical-align:top;word-break:normal;overflow-wrap:break-word;}
+  .items-tbl th.tr,.items-tbl td.tr{text-align:right !important;white-space:nowrap;}
+  .items-tbl th.tl,.items-tbl td.tl{text-align:left !important;}
+  .items-tbl th.tc,.items-tbl td.tc{text-align:center !important;white-space:nowrap;}
+  .col-num{width:26px;}
+  .col-item{width:auto;}
+  .col-hsn,.col-qty,.col-rate,.col-disc,.col-gst,.col-amt{width:1%;white-space:nowrap;}
+  .inv-footer{display:flex;justify-content:flex-end;margin-bottom:14px;width:100%;}
+  .totals{width:100%;max-width:280px;margin-left:auto;}
+  .tot-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2.5px 0;font-size:.9em;}
+  .tot-row span:last-child{white-space:nowrap;text-align:right;}
+  .tot-row.grand{font-weight:700;font-size:1.05em;border-top:1px solid #9ca3af;padding-top:5px;margin-top:3px;}
+  .tot-row.paid{color:#16a34a;}
+  .tot-row.due{color:#dc2626;font-weight:600;}
+  .tot-row.disc{color:#dc2626;}
+  .bank{font-size:.83em;color:#444;margin-bottom:12px;padding-top:10px;border-top:1px solid #e5e7eb;}
+  .sec-label{font-weight:600;font-size:.75em;text-transform:uppercase;color:#6b7280;margin-bottom:4px;letter-spacing:.04em;}
+  .sigs{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-top:30px;}
+  .sig-blk{text-align:center;min-width:110px;max-width:45%;}
+  .sig-line{border-bottom:1px solid #9ca3af;width:140px;max-width:100%;height:38px;margin:0 auto 5px;}
+  .sig-lbl{font-size:.78em;color:#6b7280;line-height:1.3;}
+  .terms{margin-top:10px;font-size:.8em;color:#6b7280;padding-top:8px;border-top:1px solid #e5e7eb;}
+  .bill-ftr{margin-top:14px;text-align:center;font-size:.83em;color:#6b7280;border-top:1px solid #e5e7eb;padding-top:8px;}
+`;
 
+const ON_SCREEN_MOBILE_CSS = `
   @media screen and (max-width: 640px) {
-    .inv-template-wrapper { padding: 12px !important; }
-    .inv-header { flex-direction: column; align-items: flex-start; }
-    .inv-meta { text-align: left; margin-top: 8px; }
-    .items-tbl { min-width: 480px; }
+    #invoice-print .inv-template-wrapper {
+      font-size: 11px !important;
+      padding: 12px !important;
+    }
+    #invoice-print .inv-template-wrapper.is-bleed-header {
+      padding: 0 0 12px 0 !important;
+    }
+    #invoice-print .inv-template-wrapper.is-bleed-header .inv-header {
+      padding: 14px 12px !important;
+    }
+    #invoice-print .inv-template-wrapper.is-bleed-header .inv-body {
+      padding: 10px 12px 0 !important;
+    }
+    #invoice-print .inv-title {
+      font-size: 1.15em !important;
+    }
+    #invoice-print .co-logo {
+      height: 36px !important;
+    }
+    #invoice-print .items-tbl th,
+    #invoice-print .items-tbl td {
+      padding: 4px 3px !important;
+      font-size: 10px !important;
+    }
+    #invoice-print .col-num {
+      width: 18px !important;
+    }
+    #invoice-print .totals {
+      max-width: 100% !important;
+    }
+    #invoice-print .sig-blk {
+      min-width: 90px !important;
+    }
+    #invoice-print .sig-line {
+      width: 100px !important;
+      height: 30px !important;
+    }
   }
 `;
 
 const PRINT_CSS: Record<string, string> = {
   a4_1: `${BASE_CSS}
-    body{font-family:Arial,sans-serif;font-size:13px;padding:16mm;max-width:210mm;color:#000}
-    .inv-template-wrapper{padding:16mm;background:#fff;}
-    .co-name{font-size:1.2em;font-weight:700}
-    .co-addr,.co-gstin,.co-phone{font-size:.85em;color:#444;margin-top:1px}
-    .inv-title{font-size:1.6em;font-weight:700;color:#4f46e5}
-    .items-tbl th{background:#f3f4f6;padding:6px 8px;border:1px solid #d1d5db;font-size:.82em}
-    .items-tbl td{padding:5px 8px;border:1px solid #e5e7eb;font-size:.9em}
+    body{font-family:Arial,sans-serif;font-size:12.5px;padding:14mm;width:100%;max-width:210mm;margin:0 auto;color:#000;background:#fff}
+    .co-name{font-size:1.25em;font-weight:700}
+    .co-addr,.co-gstin,.co-phone{font-size:.85em;color:#444;margin-top:2px}
+    .inv-title{font-size:1.5em;font-weight:700;color:#4f46e5}
+    .items-tbl th{background:#f3f4f6;padding:6px 7px;border:1px solid #d1d5db;font-size:.84em}
+    .items-tbl td{padding:5px 7px;border:1px solid #e5e7eb;font-size:.9em}
     @page{size:A4 portrait;margin:0}`,
 
   a4_2: `${BASE_CSS}
-    body{font-family:Arial,sans-serif;font-size:13px;max-width:210mm;color:#000;padding:0}
-    .inv-header{background:#4f46e5;color:#fff;padding:14mm 16mm 10mm;margin-bottom:0}
-    .co-name{font-size:1.2em;font-weight:700;color:#fff}
-    .co-addr,.co-gstin,.co-phone{font-size:.85em;color:rgba(255,255,255,.75);margin-top:1px}
-    .inv-title{font-size:1.5em;font-weight:700;color:#fff}
-    .inv-num,.inv-date{color:rgba(255,255,255,.8)}
-    .bill-to{margin:0 16mm 10px;border-top:2px solid #4f46e5;border-bottom:none;padding:8px 0}
-    .items-tbl{margin:0 16mm;width:calc(100% - 32mm)}
-    .items-tbl th{padding:7px 8px;border-bottom:2px solid #4f46e5;color:#4f46e5;font-size:.82em;background:none}
-    .items-tbl td{padding:6px 8px;border-bottom:1px solid #f3f4f6;font-size:.9em}
+    body{font-family:Arial,sans-serif;font-size:12.5px;width:100%;max-width:210mm;margin:0 auto;color:#000;background:#fff;padding:0 0 14mm 0}
+    .inv-header{background:#4f46e5;color:#fff;padding:12mm 14mm 10mm;margin-bottom:0}
+    .co-name{font-size:1.25em;font-weight:700;color:#fff}
+    .co-addr,.co-gstin,.co-phone{font-size:.85em;color:rgba(255,255,255,.8);margin-top:2px}
+    .inv-title{font-size:1.45em;font-weight:700;color:#fff}
+    .inv-num,.inv-date{color:rgba(255,255,255,.85)}
+    .inv-body{padding:12px 14mm 0}
+    .bill-to{margin:0 0 12px;border-top:2px solid #4f46e5;border-bottom:none;padding:8px 0}
+    .items-tbl th{padding:7px 7px;border-bottom:2px solid #4f46e5;color:#4f46e5;font-size:.84em;background:none}
+    .items-tbl td{padding:6px 7px;border-bottom:1px solid #f3f4f6;font-size:.9em}
     .items-tbl tbody tr:nth-child(even) td{background:#f5f3ff}
     .tot-row.grand{color:#4f46e5}
-    .inv-footer,.terms,.sigs,.bill-ftr{padding:0 16mm}
-    .inv-footer{margin:14px 0}
+    .inv-footer{margin:12px 0}
     @page{size:A4 portrait;margin:0}`,
 
   a4_3: `${BASE_CSS}
-    body{font-family:Georgia,'Times New Roman',serif;font-size:12px;padding:20mm;max-width:210mm;color:#111}
+    body{font-family:Georgia,'Times New Roman',serif;font-size:12px;padding:16mm;width:100%;max-width:210mm;margin:0 auto;color:#111;background:#fff}
     .co-name{font-size:1.3em;font-weight:700;letter-spacing:.02em}
-    .co-addr,.co-gstin,.co-phone{font-size:.85em;color:#555;margin-top:1px}
-    .inv-title{font-size:1.4em;font-weight:400;letter-spacing:.12em;text-transform:uppercase}
+    .co-addr,.co-gstin,.co-phone{font-size:.85em;color:#555;margin-top:2px}
+    .inv-title{font-size:1.35em;font-weight:400;letter-spacing:.1em;text-transform:uppercase}
     .bill-to{border-top:2px solid #111;border-bottom:1px solid #ccc;padding:8px 0}
-    .items-tbl th{padding:6px 4px;border-bottom:2px solid #111;font-size:.8em;text-transform:uppercase;letter-spacing:.05em;background:none}
-    .items-tbl td{padding:5px 4px;border-bottom:1px solid #e5e7eb;font-size:.9em}
+    .items-tbl th{padding:6px 5px;border-bottom:2px solid #111;font-size:.82em;text-transform:uppercase;letter-spacing:.04em;background:none}
+    .items-tbl td{padding:5px 5px;border-bottom:1px solid #e5e7eb;font-size:.9em}
     .tot-row.grand{border-top:2px solid #111}
     @page{size:A4 portrait;margin:0}`,
 
   a5_1: `${BASE_CSS}
-    body{font-family:Arial,sans-serif;font-size:11px;padding:10mm;max-width:148mm;color:#000}
-    .co-logo{height:40px}
-    .co-name{font-size:1.15em;font-weight:700}
-    .co-addr,.co-gstin,.co-phone{font-size:.85em;color:#555;margin-top:1px}
-    .inv-title{font-size:1.3em;font-weight:700;color:#4f46e5}
-    .items-tbl th{background:#f3f4f6;padding:4px 6px;border:1px solid #d1d5db;font-size:.8em}
-    .items-tbl td{padding:3px 6px;border:1px solid #e5e7eb;font-size:.88em}
-    .tot-row{font-size:.88em}
-    .sigs{margin-top:24px}.sig-line{width:120px;height:34px}
+    body{font-family:Arial,sans-serif;font-size:10.5px;padding:9mm;width:100%;max-width:148mm;margin:0 auto;color:#000;background:#fff}
+    .co-logo{height:38px;max-width:76px}
+    .co-name{font-size:1.18em;font-weight:700}
+    .co-addr,.co-gstin,.co-phone{font-size:.86em;color:#555;margin-top:1.5px}
+    .inv-header{margin-bottom:10px;gap:10px}
+    .inv-title{font-size:1.25em;font-weight:700;color:#4f46e5}
+    .bill-to{padding:6px 0;margin-bottom:10px}
+    .col-num{width:22px}
+    .items-tbl{margin-bottom:10px}
+    .items-tbl th{background:#f3f4f6;padding:4px 4px;border:1px solid #d1d5db;font-size:.82em}
+    .items-tbl td{padding:3.5px 4px;border:1px solid #e5e7eb;font-size:.88em}
+    .totals{max-width:225px}
+    .tot-row{font-size:.9em}
+    .sigs{margin-top:22px}.sig-blk{min-width:95px}.sig-line{width:110px;height:30px}
     @page{size:A5 portrait;margin:0}`,
 
   a5_2: `${BASE_CSS}
-    body{font-family:Arial,sans-serif;font-size:10px;padding:8mm;max-width:148mm;color:#000}
-    .co-logo{height:34px}
-    .co-name{font-size:1.15em;font-weight:700}
-    .co-addr,.co-gstin,.co-phone{font-size:.85em;color:#555}
+    body{font-family:Arial,sans-serif;font-size:10px;padding:8mm;width:100%;max-width:148mm;margin:0 auto;color:#000;background:#fff}
+    .co-logo{height:34px;max-width:72px}
+    .co-name{font-size:1.18em;font-weight:700}
+    .co-addr,.co-gstin,.co-phone{font-size:.86em;color:#555;margin-top:1.5px}
     .inv-title{font-size:1.2em;font-weight:700;color:#374151}
-    .inv-header{margin-bottom:10px}
-    .bill-to{padding:5px 0;margin-bottom:8px}
-    .items-tbl th{background:#374151;color:#fff;padding:3px 5px;border:none;font-size:.8em}
-    .items-tbl td{padding:3px 5px;border-bottom:1px solid #f3f4f6;font-size:.88em}
+    .inv-header{margin-bottom:10px;gap:10px}
+    .bill-to{padding:5px 0;margin-bottom:9px}
+    .col-num{width:22px}
+    .items-tbl{margin-bottom:10px}
+    .items-tbl th{background:#374151;color:#fff;padding:4px 4px;border:none;font-size:.82em}
+    .items-tbl td{padding:3.5px 4px;border-bottom:1px solid #f3f4f6;font-size:.88em}
     .items-tbl tbody tr:nth-child(even) td{background:#f9fafb}
-    .tot-row{padding:1.5px 0;font-size:.88em}
-    .sigs{margin-top:18px}.sig-line{width:108px;height:28px}
+    .totals{max-width:220px}
+    .tot-row{padding:2px 0;font-size:.9em}
+    .sigs{margin-top:18px}.sig-blk{min-width:95px}.sig-line{width:105px;height:28px}
     @page{size:A5 portrait;margin:0}`,
 
   a5_3: `${BASE_CSS}
-    body{font-family:'Segoe UI',Arial,sans-serif;font-size:10.5px;padding:0;max-width:148mm;color:#000}
-    .inv-header{background:#1e293b;color:#fff;padding:9mm 9mm 7mm;margin-bottom:9mm}
-    .co-logo{height:36px}
-    .co-name{font-size:1.15em;font-weight:700;color:#fff}
-    .co-addr,.co-gstin,.co-phone{font-size:.85em;color:rgba(255,255,255,.7);margin-top:1px}
+    body{font-family:'Segoe UI',Arial,sans-serif;font-size:10px;padding:0 0 9mm 0;width:100%;max-width:148mm;margin:0 auto;color:#000;background:#fff}
+    .inv-header{background:#1e293b;color:#fff;padding:7mm 8mm 6mm;margin-bottom:0;gap:10px}
+    .co-logo{height:34px;max-width:72px}
+    .co-name{font-size:1.18em;font-weight:700;color:#fff}
+    .co-addr,.co-gstin,.co-phone{font-size:.86em;color:rgba(255,255,255,.75);margin-top:1.5px}
     .inv-title{font-size:1.2em;font-weight:700;color:#fff}
-    .inv-num,.inv-date{color:rgba(255,255,255,.75)}
-    .bill-to{margin:0 9mm 8px;border-top:2px solid #1e293b;border-bottom:none;padding:6px 0}
-    .items-tbl{margin:0 9mm;width:calc(100% - 18mm)}
-    .items-tbl th{padding:4px 5px;border-bottom:2px solid #1e293b;color:#1e293b;font-size:.8em;background:none}
-    .items-tbl td{padding:3px 5px;border-bottom:1px solid #f1f5f9;font-size:.88em}
-    .tot-row{font-size:.88em}.tot-row.grand{color:#1e293b}
-    .inv-footer,.terms,.sigs,.bill-ftr{padding:0 9mm}
+    .inv-num,.inv-date{color:rgba(255,255,255,.8)}
+    .inv-body{padding:9px 8mm 0}
+    .bill-to{margin:0 0 9px;border-top:2px solid #1e293b;border-bottom:none;padding:5px 0}
+    .col-num{width:22px}
+    .items-tbl{margin-bottom:10px}
+    .items-tbl th{padding:4px 4px;border-bottom:2px solid #1e293b;color:#1e293b;font-size:.82em;background:none}
+    .items-tbl td{padding:3.5px 4px;border-bottom:1px solid #f1f5f9;font-size:.88em}
+    .totals{max-width:220px}
+    .tot-row{font-size:.9em}.tot-row.grand{color:#1e293b}
     .inv-footer{margin:10px 0}
-    .sigs{margin-top:20px}.sig-line{width:110px;height:30px}
+    .sigs{margin-top:18px}.sig-blk{min-width:95px}.sig-line{width:105px;height:28px}
     @page{size:A5 portrait;margin:0}`,
 
   thermal_1: `${BASE_CSS}
-    body{font-family:'Courier New',Courier,monospace;font-size:11px;padding:3mm;width:80mm;max-width:80mm;color:#000}
+    body{font-family:'Courier New',Courier,monospace;font-size:11px;padding:3mm;width:80mm;max-width:80mm;margin:0 auto;color:#000;background:#fff}
     .inv-header{display:block;text-align:center;border-bottom:1px dashed #000;padding-bottom:7px;margin-bottom:7px}
     .co-info{display:block;text-align:center}
     .co-logo{height:42px;display:block;margin:0 auto 5px}
     .co-name{font-size:1.1em;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
     .co-addr,.co-gstin,.co-phone{font-size:.88em}
-    .inv-meta{text-align:center;margin-top:5px}
-    .inv-title{font-weight:700;text-transform:uppercase;font-size:1em}
+    .inv-meta{text-align:center;margin-top:5px;max-width:100%}
+    .inv-title{font-weight:700;text-transform:uppercase;font-size:1em;white-space:normal}
     .bill-to{border-top:1px dashed #000;border-bottom:1px dashed #000;padding:5px 0;margin-bottom:6px}
     .bt-label{font-size:.78em}
     .items-tbl th{border-top:1px dashed #000;border-bottom:1px dashed #000;padding:2px 2px;font-size:.85em;background:none}
     .items-tbl td{padding:2px 2px;border:none;font-size:.9em}
     .inv-footer{display:block;border-top:1px dashed #000;padding-top:6px;margin-top:4px}
     .bank{margin-bottom:6px;border-bottom:1px dashed #000;padding-bottom:5px;font-size:.85em}
-    .totals{width:100%}
+    .totals{width:100%;max-width:100%}
     .tot-row{font-size:.9em}
     .tot-row.grand{font-size:1em;font-weight:700;border-top:1px solid #000;padding-top:3px}
     .sigs{display:block;text-align:center;margin-top:14px}
-    .sig-blk{display:inline-block;margin:0 8px}
+    .sig-blk{display:inline-block;margin:0 8px;min-width:0;max-width:none}
     .sig-line{width:90px;height:30px;margin:0 auto}
     .terms{font-size:.8em;border-top:1px dashed #000;padding-top:5px;margin-top:8px}
     .bill-ftr{border-top:1px dashed #000;padding-top:5px;margin-top:8px;font-size:.85em}
     @page{size:80mm auto;margin:0}`,
 
   thermal_2: `${BASE_CSS}
-    body{font-family:'Courier New',Courier,monospace;font-size:11px;padding:3mm;width:80mm;max-width:80mm;color:#000}
+    body{font-family:'Courier New',Courier,monospace;font-size:11px;padding:3mm;width:80mm;max-width:80mm;margin:0 auto;color:#000;background:#fff}
     .inv-header{display:block;text-align:center;border-bottom:1px solid #000;padding-bottom:6px;margin-bottom:6px}
     .co-info{display:block;text-align:center}
     .co-logo{height:38px;display:block;margin:0 auto 4px}
     .co-name{font-size:1.1em;font-weight:700}
     .co-addr,.co-gstin,.co-phone{font-size:.88em}
-    .inv-meta{text-align:center;margin-top:4px}
-    .inv-title{font-weight:700;text-transform:uppercase}
+    .inv-meta{text-align:center;margin-top:4px;max-width:100%}
+    .inv-title{font-weight:700;text-transform:uppercase;white-space:normal}
     .bill-to{border-top:1px solid #000;border-bottom:1px solid #000;padding:4px 0;margin-bottom:5px}
     .items-tbl th{border-top:1px solid #000;border-bottom:1px solid #000;padding:2px;font-size:.85em;background:none}
     .items-tbl td{padding:2px;border:none;font-size:.9em}
     .inv-footer{display:block;border-top:1px solid #000;padding-top:5px;margin-top:3px}
     .bank{display:none}
-    .totals{width:100%}
+    .totals{width:100%;max-width:100%}
     .tot-row.grand{font-weight:700;border-top:1px solid #000;padding-top:3px}
     .sigs{display:block;text-align:center;margin-top:12px}
-    .sig-blk{display:inline-block;margin:0 8px}
+    .sig-blk{display:inline-block;margin:0 8px;min-width:0;max-width:none}
     .sig-line{width:84px;height:28px;margin:0 auto}
     .terms{font-size:.8em;border-top:1px solid #000;padding-top:4px}
     .bill-ftr{border-top:1px solid #000;padding-top:4px;margin-top:6px;font-size:.85em}
     @page{size:80mm auto;margin:0}`,
 
   thermal_3: `${BASE_CSS}
-    body{font-family:'Courier New',Courier,monospace;font-size:11px;padding:2mm;width:80mm;max-width:80mm;color:#000}
+    body{font-family:'Courier New',Courier,monospace;font-size:11px;padding:2mm;width:80mm;max-width:80mm;margin:0 auto;color:#000;background:#fff}
     .inv-header{display:block;text-align:center;margin-bottom:5px}
     .co-info{display:block;text-align:center}
     .co-logo{display:none}
     .co-name{font-size:1.15em;font-weight:700;text-transform:uppercase;letter-spacing:1px}
     .co-addr,.co-gstin,.co-phone{display:none}
-    .inv-meta{text-align:center;margin-top:3px}
-    .inv-title{font-weight:700;text-transform:uppercase}
+    .inv-meta{text-align:center;margin-top:3px;max-width:100%}
+    .inv-title{font-weight:700;text-transform:uppercase;white-space:normal}
     .bill-to{padding:3px 0;margin-bottom:4px;border-top:1px dashed #000;border-bottom:none}
     .bt-gstin,.bt-addr{display:none}
     .items-tbl th{border-top:1px dashed #000;border-bottom:1px dashed #000;padding:2px;background:none;font-size:.85em}
     .items-tbl td{padding:1px 2px;border:none;font-size:.9em}
     .inv-footer{display:block;border-top:1px dashed #000;padding-top:3px}
     .bank{display:none}
-    .totals{width:100%}
+    .totals{width:100%;max-width:100%}
     .tot-row.grand{font-weight:700;border-top:1px solid #000;padding-top:3px}
     .sigs{display:block;text-align:center;margin-top:10px}
-    .sig-blk{display:inline-block;margin:0 6px}
+    .sig-blk{display:inline-block;margin:0 6px;min-width:0;max-width:none}
     .sig-line{width:78px;height:26px;margin:0 auto}
     .terms{display:none}
     .bill-ftr{text-align:center;border-top:1px dashed #000;padding-top:4px;margin-top:6px}
@@ -896,13 +951,44 @@ export default function SaleInvoiceView() {
   const [printDialogOpen, setPrintDialogOpen] = useState(false);
   const [copies, setCopies] = useState("1");
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewBlobUrl, setPreviewBlobUrl] = useState<string | null>(null);
+  const [previewHtml, setPreviewHtml] = useState<string>("");
+  const [previewScale, setPreviewScale] = useState<number>(1);
+  const [previewIframeHeight, setPreviewIframeHeight] = useState<number>(900);
+  const previewContainerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [ps, setPs] = useState(loadPrintSettings());
   const defaultCopies = ps.invoiceCopies || "1";
   const copyLabelsStr = ps.copyLabels || "Original, Duplicate, Triplicate";
   const copyLabels = copyLabelsStr.split(",").map((s: string) => s.trim());
   const acknowledgmentEnabled = ps.printAcknowledgment === true;
+
+  const paperType = (ps.printerType || "a4") as "a4" | "a5" | "thermal";
+  const paperWidthPx = paperType === "thermal" ? 302 : paperType === "a5" ? 559 : 794;
+  const isBleedHeader = (paperType === "a4" && (ps.layoutStyle || "1") === "2") || (paperType === "a5" && (ps.layoutStyle || "1") === "3");
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const updateScale = () => {
+      const container = previewContainerRef.current;
+      if (!container) return;
+      const availWidth = container.clientWidth - 16;
+      if (availWidth > 0) {
+        setPreviewScale(Math.min(1, Math.max(0.28, availWidth / paperWidthPx)));
+      }
+    };
+    const t = setTimeout(updateScale, 30);
+    window.addEventListener("resize", updateScale);
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined" && previewContainerRef.current) {
+      ro = new ResizeObserver(updateScale);
+      ro.observe(previewContainerRef.current);
+    }
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", updateScale);
+      ro?.disconnect();
+    };
+  }, [previewOpen, paperWidthPx]);
 
   // Record payment dialog
   const [payDialogOpen, setPayDialogOpen] = useState(false);
@@ -990,10 +1076,8 @@ export default function SaleInvoiceView() {
 
   const handleOpenPreview = () => {
     const html = buildPrintHtml(Number(copies));
-    if (previewBlobUrl) URL.revokeObjectURL(previewBlobUrl);
-    const blob = new Blob([html], { type: "text/html" });
-    const url = URL.createObjectURL(blob);
-    setPreviewBlobUrl(url);
+    setPreviewHtml(html);
+    setPreviewIframeHeight(paperType === "a5" ? 794 : 1123);
     setPrintDialogOpen(false);
     setPreviewOpen(true);
   };
@@ -1002,39 +1086,41 @@ export default function SaleInvoiceView() {
     const { printOrShareDocument } = await import("@/lib/mobile-print");
     const filename = `invoice-${inv?.invoiceNumber || id}.pdf`;
     const title = `Invoice #${inv?.invoiceNumber || id}`;
-    const invoiceEl = document.getElementById("invoice-print");
     const html = buildPrintHtml(Number(copies));
 
-    await printOrShareDocument({
-      element: invoiceEl,
+    toast({ title: "Preparing document..." });
+    const ok = await printOrShareDocument({
       html,
       filename,
       title,
+      paperSize: paperType,
     });
+    if (!ok) {
+      toast({ title: "Unable to open print / share sheet", variant: "destructive" });
+    }
   };
 
   const handleDirectPrint = async () => {
     const { printOrShareDocument } = await import("@/lib/mobile-print");
     const filename = `invoice-${inv?.invoiceNumber || id}.pdf`;
     const title = `Invoice #${inv?.invoiceNumber || id}`;
-    const invoiceEl = document.getElementById("invoice-print");
-    const html = buildPrintHtml(1);
+    const html = buildPrintHtml(Number(defaultCopies) || 1);
 
     toast({ title: "Opening print / share options..." });
-    await printOrShareDocument({
-      element: invoiceEl,
+    const ok = await printOrShareDocument({
       html,
       filename,
       title,
+      paperSize: paperType,
     });
+    if (!ok) {
+      toast({ title: "Unable to open print / share sheet", variant: "destructive" });
+    }
   };
 
   const handleClosePreview = () => {
     setPreviewOpen(false);
-    if (previewBlobUrl) {
-      URL.revokeObjectURL(previewBlobUrl);
-      setPreviewBlobUrl(null);
-    }
+    setPreviewHtml("");
   };
 
   const handleUpdatePs = (key: string, value: string) => {
@@ -1066,7 +1152,7 @@ export default function SaleInvoiceView() {
             title={`Sale Invoice #${inv.invoiceNumber}`}
             customText={formatSaleInvoiceShareText(inv, company)}
             url={typeof window !== "undefined" ? window.location.href : undefined}
-            pdfElementId="invoice-print"
+            getPdfHtml={() => ({ html: buildPrintHtml(1), paperSize: paperType })}
             pdfFilename={`invoice-${inv.invoiceNumber || id}.pdf`}
           />
           <Button variant="outline" size="sm" onClick={() => { setCopies("2"); setPrintDialogOpen(true); }}>
@@ -1097,9 +1183,24 @@ export default function SaleInvoiceView() {
       )}
 
       {/* Render the actual selected template on-screen and for Ctrl+P */}
-      <div className="bg-white border print:border-0 rounded-xl overflow-hidden max-w-4xl mx-auto shadow-sm print:shadow-none" id="invoice-print">
-        <style dangerouslySetInnerHTML={{ __html: (PRINT_CSS[`${ps.printerType || "a4"}_${ps.layoutStyle || "1"}`] || PRINT_CSS["a4_1"]).replace(/body\s*\{/g, ".inv-template-wrapper{").replace(/@page\s*\{[^}]*\}/g, "") }} />
-        <div className="inv-template-wrapper" dangerouslySetInnerHTML={{ __html: buildInvoiceHtml(inv, company, ps, batches) }} />
+      <div
+        className={`bg-white border print:border-0 rounded-xl overflow-hidden w-full mx-auto shadow-sm print:shadow-none ${
+          paperType === "thermal" ? "max-w-[80mm]" : paperType === "a5" ? "max-w-[148mm]" : "max-w-[210mm]"
+        }`}
+        id="invoice-print"
+      >
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              (PRINT_CSS[`${paperType}_${ps.layoutStyle || "1"}`] || PRINT_CSS["a4_1"])
+                .replace(/body\s*\{/g, ".inv-template-wrapper{")
+                .replace(/@page\s*\{[^}]*\}/g, "") + ON_SCREEN_MOBILE_CSS,
+          }}
+        />
+        <div
+          className={`inv-template-wrapper ${isBleedHeader ? "is-bleed-header" : ""}`}
+          dangerouslySetInnerHTML={{ __html: buildInvoiceHtml(inv, company, ps, batches) }}
+        />
       </div>
 
       {/* Hidden acknowledgment document — rendered offscreen for print */}
@@ -1145,18 +1246,43 @@ export default function SaleInvoiceView() {
               Print Preview — {inv?.invoiceNumber}
             </DialogTitle>
             <p className="text-xs text-muted-foreground">
-              {ps.printerType?.toUpperCase() || "A4"} · Layout {ps.layoutStyle || "1"} · {copies} {Number(copies) === 1 ? "copy" : "copies"}
+              {paperType.toUpperCase()} · Layout {ps.layoutStyle || "1"} · {copies} {Number(copies) === 1 ? "copy" : "copies"}
             </p>
           </DialogHeader>
-          <div className="flex-1 overflow-auto rounded-lg border bg-slate-100 dark:bg-slate-900 p-2 sm:p-4 min-h-0 flex items-start justify-center">
-            {previewBlobUrl && (
-              <iframe
-                ref={iframeRef}
-                src={previewBlobUrl}
-                className="w-full h-full bg-white shadow-md rounded border-0"
-                style={{ minHeight: "100%", width: "100%" }}
-                title="Print Preview"
-              />
+          <div
+            ref={previewContainerRef}
+            className="flex-1 overflow-y-auto overflow-x-hidden rounded-lg border bg-slate-200 dark:bg-slate-900 p-2 sm:p-4 min-h-0 flex items-start justify-center"
+          >
+            {previewHtml && (
+              <div
+                style={{
+                  width: Math.round(paperWidthPx * previewScale),
+                  height: Math.round(previewIframeHeight * previewScale),
+                  flexShrink: 0,
+                }}
+                className="relative bg-white shadow-lg rounded overflow-hidden"
+              >
+                <iframe
+                  ref={iframeRef}
+                  srcDoc={previewHtml}
+                  onLoad={() => {
+                    try {
+                      const docEl = iframeRef.current?.contentDocument?.documentElement;
+                      const h = docEl ? Math.max(docEl.scrollHeight, docEl.offsetHeight) : 0;
+                      if (h > 100) setPreviewIframeHeight(h + 16);
+                    } catch {}
+                  }}
+                  style={{
+                    width: `${paperWidthPx}px`,
+                    height: `${previewIframeHeight}px`,
+                    transform: `scale(${previewScale})`,
+                    transformOrigin: "top left",
+                    border: 0,
+                    background: "#ffffff",
+                  }}
+                  title="Print Preview"
+                />
+              </div>
             )}
           </div>
           <div className="flex flex-wrap justify-between items-center gap-2 pt-1">
@@ -1247,8 +1373,18 @@ export default function SaleInvoiceView() {
 
       <style>{`
         @media print {
-          body > * { display: none; }
-          #invoice-print { display: block !important; }
+          body * { visibility: hidden !important; }
+          #invoice-print, #invoice-print * { visibility: visible !important; }
+          #invoice-print {
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+          }
           .print\\:hidden { display: none !important; }
         }
       `}</style>
