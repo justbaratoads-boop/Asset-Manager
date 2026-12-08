@@ -248,7 +248,7 @@ router.delete("/stock-categories/:id", authMiddleware, async (req, res) => {
 });
 
 // ---- ITEMS ----
-router.get("/stock-items", async (req, res) => {
+router.get("/stock-items", authMiddleware, async (req, res) => {
   const { search, categoryId, lowStock, from, to } = req.query as {
     search?: string;
     categoryId?: string;

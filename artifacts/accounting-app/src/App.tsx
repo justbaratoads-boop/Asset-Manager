@@ -13,6 +13,7 @@ import { FYProvider } from "./lib/financial-year";
 
 // Eagerly loaded
 import Login from "./pages/login";
+import Signup from "./pages/signup";
 import Dashboard from "./pages/dashboard";
 import SuperAdminDashboard from "./pages/superadmin/dashboard";
 import NotFound from "@/pages/not-found";
@@ -141,6 +142,7 @@ function RouterContent() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
+      <Route path="/signup" component={Signup} />
 
       <PR path="/superadmin" component={SuperAdminDashboard} />
       <PR path="/superadmin/" component={SuperAdminDashboard} />

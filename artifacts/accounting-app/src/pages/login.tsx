@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -35,7 +35,7 @@ export default function Login() {
     } catch (error: any) {
       toast({
         title: "Login failed",
-        description: error.message || "Invalid credentials",
+        description: error?.data?.error || error?.message || "Invalid credentials",
         variant: "destructive",
       });
     }
@@ -89,6 +89,13 @@ export default function Login() {
                 {loginMutation.isPending ? "Signing in..." : "Sign In"}
               </Button>
             </form>
+
+            <div className="mt-5 pt-4 border-t text-center text-sm text-muted-foreground">
+              Don&apos;t have an account?{" "}
+              <Link href="/signup" className="text-primary font-semibold hover:underline">
+                Create an account
+              </Link>
+            </div>
           </div>
           
           <p className="text-center text-sm text-muted-foreground">

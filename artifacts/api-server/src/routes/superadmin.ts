@@ -1,8 +1,10 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { baseDb, db } from "@workspace/db";
+import { baseDb } from "@workspace/db";
 import { usersTable, businessesTable } from "@workspace/db/schema";
+import { eq, sql } from "drizzle-orm";
 import { requireRole, authMiddleware } from "../lib/auth";
+import { provisionBusinessSchema } from "../lib/provision-business";
 
 const router = Router();
 
@@ -11,47 +13,57 @@ router.post("/superadmin/businesses", authMiddleware, requireRole("superadmin"),
   if (!name || !adminEmail || !adminPassword) {
     return res.status(400).json({ error: "Missing required fields" });
   }
-  adminEmail = adminEmail.toLowerCase().trim();
+  name = String(name).trim();
+  adminEmail = String(adminEmail).toLowerCase().trim();
 
   try {
+    const existing = await baseDb
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.email, adminEmail))
+      .limit(1);
+    if (existing.length > 0) {
+      return res.status(409).json({ error: "An account with this admin email already exists" });
+    }
+
     const [business] = await baseDb.insert(businessesTable).values({
       name,
       adminEmail,
     }).returning();
 
-    const passwordHash = await bcrypt.hash(adminPassword, 10);
-    await baseDb.insert(usersTable).values({
-      name: "Admin",
-      email: adminEmail,
-      passwordHash,
-      role: "admin",
-      businessId: business.id
-    });
+    let createdUserId: number | null = null;
+    try {
+      const passwordHash = await bcrypt.hash(adminPassword, 10);
+      const [u] = await baseDb.insert(usersTable).values({
+        name: "Admin",
+        email: adminEmail,
+        passwordHash,
+        role: "admin",
+        businessId: business.id,
+      }).returning({ id: usersTable.id });
+      createdUserId = u.id;
 
-    const schemaName = `"business_${business.id}"`;
-    await baseDb.execute(`CREATE SCHEMA ${schemaName}`);
+      await provisionBusinessSchema(business.id, {
+        companyName: name,
+        email: adminEmail,
+      });
 
-    // we will fetch the actual tables from information_schema dynamically
-    const { rows } = await baseDb.execute(`
-      SELECT table_name 
-      FROM information_schema.tables 
-      WHERE table_schema = 'public' 
-      AND table_name NOT IN ('users', 'businesses', '__drizzle_migrations')
-    `);
-
-    for (const row of (rows as any)) {
-      const tableName = row.table_name;
-      await baseDb.execute(`CREATE TABLE ${schemaName}."${tableName}" (LIKE public."${tableName}" INCLUDING ALL)`);
+      res.json(business);
+    } catch (innerErr) {
+      try { await baseDb.execute(sql.raw(`DROP SCHEMA IF EXISTS "business_${business.id}" CASCADE`)); } catch {}
+      if (createdUserId) {
+        try { await baseDb.delete(usersTable).where(eq(usersTable.id, createdUserId)); } catch {}
+      }
+      try { await baseDb.delete(businessesTable).where(eq(businessesTable.id, business.id)); } catch {}
+      throw innerErr;
     }
-
-    res.json(business);
   } catch (error: any) {
     console.error(error);
     res.status(500).json({ error: error.message });
   }
 });
 
-router.get("/superadmin/businesses", authMiddleware, requireRole("superadmin"), async (req, res) => {
+router.get("/superadmin/businesses", authMiddleware, requireRole("superadmin"), async (_req, res) => {
   const businesses = await baseDb.select().from(businessesTable);
   res.json(businesses);
 });

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { baseDb, db } from "@workspace/db";
 import {
   companySettingsTable,
   accountGroupsTable,
@@ -57,14 +57,17 @@ router.get("/backup/export", authMiddleware, async (req, res) => {
     const stockBatches = await db.select().from(stockBatchesTable);
     const drivers = await db.select().from(driversTable);
     const vehicles = await db.select().from(vehiclesTable);
-    const users = await db.select({
-      id: usersTable.id,
-      name: usersTable.name,
-      email: usersTable.email,
-      role: usersTable.role,
-      permissions: usersTable.permissions,
-      isActive: usersTable.isActive,
-    }).from(usersTable);
+    const businessId = (req as any).user?.businessId;
+    const users = businessId
+      ? await baseDb.select({
+          id: usersTable.id,
+          name: usersTable.name,
+          email: usersTable.email,
+          role: usersTable.role,
+          permissions: usersTable.permissions,
+          isActive: usersTable.isActive,
+        }).from(usersTable).where(eq(usersTable.businessId, businessId))
+      : [];
     const counters = await db.select().from(countersTable);
 
     // Helper for date filtering

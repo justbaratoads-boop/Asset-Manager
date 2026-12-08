@@ -1,14 +1,17 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { db } from "@workspace/db";
+import { baseDb, db } from "@workspace/db";
 import { usersTable, companySettingsTable } from "@workspace/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { authMiddleware } from "../lib/auth";
 
 const router = Router();
 
-router.get("/users", authMiddleware, async (_req, res) => {
-  const users = await db.select({
+router.get("/users", authMiddleware, async (req, res) => {
+  const businessId = (req as any).user?.businessId;
+  if (!businessId) return res.status(403).json({ error: "Active business context required" });
+
+  const users = await baseDb.select({
     id: usersTable.id,
     name: usersTable.name,
     email: usersTable.email,
@@ -17,20 +20,41 @@ router.get("/users", authMiddleware, async (_req, res) => {
     phone: usersTable.phone,
     isActive: usersTable.isActive,
     createdAt: usersTable.createdAt,
-  }).from(usersTable).orderBy(usersTable.name);
+  }).from(usersTable)
+    .where(eq(usersTable.businessId, businessId))
+    .orderBy(usersTable.name);
   res.json(users);
 });
 
 router.post("/users", authMiddleware, async (req, res) => {
+  const businessId = (req as any).user?.businessId;
+  if (!businessId) return res.status(403).json({ error: "Active business context required" });
+
   const data = req.body;
+  const email = (data.email || "").toLowerCase().trim();
+  if (!data.name || !email) {
+    return res.status(400).json({ error: "Name and email are required" });
+  }
+
+  const existing = await baseDb
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(eq(usersTable.email, email))
+    .limit(1);
+  if (existing.length > 0) {
+    return res.status(409).json({ error: "A user with this email already exists" });
+  }
+
   const passwordHash = await bcrypt.hash(data.password || "Password@123", 10);
-  const [user] = await db.insert(usersTable).values({
+  const [user] = await baseDb.insert(usersTable).values({
     name: data.name,
-    email: data.email,
+    email,
     passwordHash,
     role: data.role || "sales_staff",
-    phone: data.phone,
+    permissions: data.permissions ?? null,
+    phone: data.phone || null,
     isActive: true,
+    businessId,
   }).returning({
     id: usersTable.id,
     name: usersTable.name,
@@ -43,23 +67,31 @@ router.post("/users", authMiddleware, async (req, res) => {
 });
 
 router.get("/users/:id", authMiddleware, async (req, res) => {
-  const [user] = await db.select({
+  const businessId = (req as any).user?.businessId;
+  if (!businessId) return res.status(403).json({ error: "Active business context required" });
+
+  const [user] = await baseDb.select({
     id: usersTable.id,
     name: usersTable.name,
     email: usersTable.email,
     role: usersTable.role,
     phone: usersTable.phone,
     isActive: usersTable.isActive,
-  }).from(usersTable).where(eq(usersTable.id, Number(req.params.id))).limit(1);
+  }).from(usersTable)
+    .where(and(eq(usersTable.id, Number(req.params.id)), eq(usersTable.businessId, businessId)))
+    .limit(1);
   if (!user) return res.status(404).json({ error: "Not found" });
   res.json(user);
 });
 
 router.put("/users/:id", authMiddleware, async (req, res) => {
+  const businessId = (req as any).user?.businessId;
+  if (!businessId) return res.status(403).json({ error: "Active business context required" });
+
   const data = req.body;
   const updates: Partial<typeof usersTable.$inferInsert> = {
     name: data.name,
-    email: data.email,
+    email: data.email ? String(data.email).toLowerCase().trim() : undefined,
     role: data.role,
     permissions: data.permissions !== undefined ? data.permissions : undefined,
     phone: data.phone,
@@ -68,20 +100,27 @@ router.put("/users/:id", authMiddleware, async (req, res) => {
   if (data.password) {
     updates.passwordHash = await bcrypt.hash(data.password, 10);
   }
-  const [user] = await db.update(usersTable).set(updates).where(eq(usersTable.id, Number(req.params.id))).returning({
-    id: usersTable.id,
-    name: usersTable.name,
-    email: usersTable.email,
-    role: usersTable.role,
-    permissions: usersTable.permissions,
-    isActive: usersTable.isActive,
-  });
+  const [user] = await baseDb.update(usersTable).set(updates)
+    .where(and(eq(usersTable.id, Number(req.params.id)), eq(usersTable.businessId, businessId)))
+    .returning({
+      id: usersTable.id,
+      name: usersTable.name,
+      email: usersTable.email,
+      role: usersTable.role,
+      permissions: usersTable.permissions,
+      isActive: usersTable.isActive,
+    });
   if (!user) return res.status(404).json({ error: "Not found" });
   res.json(user);
 });
 
 router.delete("/users/:id", authMiddleware, async (req, res) => {
-  await db.update(usersTable).set({ isActive: false }).where(eq(usersTable.id, Number(req.params.id)));
+  const businessId = (req as any).user?.businessId;
+  if (!businessId) return res.status(403).json({ error: "Active business context required" });
+
+  await baseDb.update(usersTable)
+    .set({ isActive: false })
+    .where(and(eq(usersTable.id, Number(req.params.id)), eq(usersTable.businessId, businessId)));
   res.json({ ok: true });
 });
 
