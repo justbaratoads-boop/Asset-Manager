@@ -4,11 +4,19 @@ import type { User } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 
+export type ExtendedUser = User & {
+  businessId?: number | null;
+  businessName?: string | null;
+  expiresAt?: string | null;
+  subscriptionExpired?: boolean;
+};
+
 type AuthContextType = {
-  user: User | null;
+  user: ExtendedUser | null;
   isLoading: boolean;
   login: (token: string) => void;
   logout: () => void;
+  refreshUser: () => Promise<void>;
   isAuthenticated: boolean;
 };
 
@@ -24,8 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryKey: getGetMeQueryKey(),
       enabled: hasToken,
       retry: false,
-      staleTime: 10 * 60 * 1000,
-      refetchOnWindowFocus: false,
+      staleTime: 60 * 1000,
+      refetchOnWindowFocus: true,
       refetchOnMount: false,
     },
   });
@@ -44,15 +52,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLocation("/login");
   };
 
+  const refreshUser = async () => {
+    await refetch();
+  };
+
   const isLoading = isUserLoading && hasToken;
 
   return (
     <AuthContext.Provider
       value={{
-        user: user || null,
+        user: (user as ExtendedUser) || null,
         isLoading,
         login,
         logout,
+        refreshUser,
         isAuthenticated: !!user,
       }}
     >
@@ -67,6 +80,7 @@ const AUTH_FALLBACK: AuthContextType = {
   isAuthenticated: false,
   login: () => {},
   logout: () => {},
+  refreshUser: async () => {},
 };
 
 export function useAuth() {

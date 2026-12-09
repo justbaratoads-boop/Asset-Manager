@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from "./lib/auth";
 import { ThemeProvider } from "./components/theme-provider";
 import { Layout } from "./components/layout";
 import { FYProvider } from "./lib/financial-year";
+import { SubscriptionExpiredModal } from "./components/subscription-expired-modal";
 
 // Eagerly loaded
 import Login from "./pages/login";
@@ -266,6 +267,11 @@ function App() {
 
         const { App: CapApp } = await import("@capacitor/app");
         const listener = await CapApp.addListener("backButton", ({ canGoBack }) => {
+          // Do not dismiss persistent subscription expiry lock modal
+          if (document.querySelector("[data-persistent-modal='true']")) {
+            return;
+          }
+
           // Check if any modal or sheet is open
           const closeButtons = document.querySelectorAll<HTMLButtonElement>(
             "[data-state='open'] button[aria-label='Close'], [role='dialog'] button[aria-label='Close']"
@@ -308,6 +314,7 @@ function App() {
             <AuthProvider>
               <FYProvider startMonth={4}>
                 <RouterContent />
+                <SubscriptionExpiredModal />
               </FYProvider>
             </AuthProvider>
           </Router>

@@ -1,10 +1,16 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { baseDb, tenantContext } from "@workspace/db";
+import { businessesTable } from "@workspace/db/schema";
+import { eq } from "drizzle-orm";
+import {
+  ensureBusinessesColumns,
+  ensureBusinessSchemaTables,
+  isBusinessExpired,
+  isSchemaVerified,
+} from "./provision-business";
 
 const JWT_SECRET = process.env["SESSION_SECRET"] || "dev-secret-fallback";
-
-import { tenantContext } from "@workspace/db";
-import { ensureBusinessSchemaTables, isSchemaVerified } from "./provision-business";
 
 export interface JwtPayload {
   userId: number;
@@ -21,7 +27,7 @@ export function verifyToken(token: string): JwtPayload {
   return jwt.verify(token, JWT_SECRET) as JwtPayload;
 }
 
-export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
+export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers["authorization"];
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     res.status(401).json({ error: "Unauthorized" });
@@ -32,26 +38,43 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
     const payload = verifyToken(token);
     (req as any).user = payload;
 
+    const isAuthOrSuperadmin = req.path.startsWith("/superadmin") || req.path.startsWith("/auth/");
+
     // Prevent users without businessId (like superadmin) from accessing business routes
-    if (!payload.businessId && !req.path.startsWith("/superadmin") && !req.path.startsWith("/auth/")) {
+    if (!payload.businessId && !isAuthOrSuperadmin) {
       res.status(403).json({ error: "Operation requires an active business context" });
       return;
     }
 
-    const runNext = () => {
-      tenantContext.run(payload.businessId || null, () => {
-        next();
-      });
-    };
+    if (payload.businessId && !isAuthOrSuperadmin) {
+      await ensureBusinessesColumns();
+      const [business] = await baseDb
+        .select({ isActive: businessesTable.isActive, expiresAt: businessesTable.expiresAt })
+        .from(businessesTable)
+        .where(eq(businessesTable.id, payload.businessId))
+        .limit(1);
 
-    if (payload.businessId && !isSchemaVerified(payload.businessId)) {
-      ensureBusinessSchemaTables(payload.businessId)
-        .then(runNext)
-        .catch(() => runNext());
-      return;
+      if (!business || !business.isActive) {
+        res.status(401).json({ error: "Business account is disabled" });
+        return;
+      }
+
+      if (isBusinessExpired(business.expiresAt)) {
+        res.status(402).json({
+          error: "Subscription expired. Please pay to continue using the service.",
+          code: "SUBSCRIPTION_EXPIRED",
+        });
+        return;
+      }
     }
 
-    runNext();
+    if (payload.businessId && !isSchemaVerified(payload.businessId)) {
+      await ensureBusinessSchemaTables(payload.businessId);
+    }
+
+    tenantContext.run(payload.businessId || null, () => {
+      next();
+    });
   } catch {
     res.status(401).json({ error: "Invalid or expired token" });
   }

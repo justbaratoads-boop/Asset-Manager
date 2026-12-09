@@ -52,6 +52,17 @@ export function getTenantDb(companyId: number) {
   return tenantDbs.get(companyId)!;
 }
 
+export async function closeTenantDb(companyId: number): Promise<void> {
+  tenantDbs.delete(companyId);
+  const existingPool = tenantPools.get(companyId);
+  if (existingPool) {
+    tenantPools.delete(companyId);
+    try {
+      await existingPool.end();
+    } catch {}
+  }
+}
+
 export const db = new Proxy({} as any, {
   get(target, prop: string | symbol) {
     const companyId = tenantContext.getStore();

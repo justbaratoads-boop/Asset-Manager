@@ -4,12 +4,18 @@ import { baseDb, db } from "@workspace/db";
 import { businessesTable, usersTable } from "@workspace/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { signToken, authMiddleware } from "../lib/auth";
-import { ensureBusinessSchemaTables, provisionBusinessSchema } from "../lib/provision-business";
+import {
+  ensureBusinessesColumns,
+  ensureBusinessSchemaTables,
+  isBusinessExpired,
+  provisionBusinessSchema,
+} from "../lib/provision-business";
 
 const router = Router();
 
 router.post("/auth/signup", async (req, res) => {
   try {
+    await ensureBusinessesColumns();
     let { name, businessName, email, phone, password } = req.body || {};
 
     name = typeof name === "string" ? name.trim() : "";
@@ -88,10 +94,12 @@ router.post("/auth/signup", async (req, res) => {
           email: user.email,
           role: user.role,
           businessId: user.businessId,
+          businessName: business.name,
+          expiresAt: business.expiresAt ? business.expiresAt.toISOString() : null,
+          subscriptionExpired: false,
         },
       });
     } catch (provErr) {
-      // Roll back partial signup state cleanly
       try {
         await baseDb.execute(sql.raw(`DROP SCHEMA IF EXISTS "business_${business.id}" CASCADE`));
       } catch {}
@@ -112,6 +120,7 @@ router.post("/auth/signup", async (req, res) => {
 });
 
 router.post("/auth/login", async (req, res) => {
+  await ensureBusinessesColumns();
   let { email, password } = req.body || {};
   if (!email || !password) {
     return res.status(400).json({ error: "Email and password required" });
@@ -138,6 +147,10 @@ router.post("/auth/login", async (req, res) => {
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
+  let businessName: string | null = null;
+  let expiresAt: string | null = null;
+  let subscriptionExpired = false;
+
   if (user.role !== "superadmin") {
     if (!user.businessId) {
       return res.status(403).json({ error: "Account is not linked to an active business" });
@@ -151,6 +164,9 @@ router.post("/auth/login", async (req, res) => {
       return res.status(401).json({ error: "Business account is disabled" });
     }
     await ensureBusinessSchemaTables(user.businessId);
+    businessName = business.name;
+    expiresAt = business.expiresAt ? business.expiresAt.toISOString() : null;
+    subscriptionExpired = isBusinessExpired(business.expiresAt);
   }
 
   const token = signToken({
@@ -167,11 +183,15 @@ router.post("/auth/login", async (req, res) => {
       email: user.email,
       role: user.role,
       businessId: user.businessId,
+      businessName,
+      expiresAt,
+      subscriptionExpired,
     },
   });
 });
 
 router.get("/auth/me", authMiddleware, async (req, res) => {
+  await ensureBusinessesColumns();
   const userId = (req as any).user.userId;
   const users = await (baseDb || db)
     .select()
@@ -184,6 +204,23 @@ router.get("/auth/me", authMiddleware, async (req, res) => {
   }
 
   const u = users[0];
+  let businessName: string | null = null;
+  let expiresAt: string | null = null;
+  let subscriptionExpired = false;
+
+  if (u.role !== "superadmin" && u.businessId) {
+    const [business] = await baseDb
+      .select()
+      .from(businessesTable)
+      .where(eq(businessesTable.id, u.businessId))
+      .limit(1);
+    if (business) {
+      businessName = business.name;
+      expiresAt = business.expiresAt ? business.expiresAt.toISOString() : null;
+      subscriptionExpired = isBusinessExpired(business.expiresAt);
+    }
+  }
+
   return res.json({
     id: u.id,
     name: u.name,
@@ -193,6 +230,9 @@ router.get("/auth/me", authMiddleware, async (req, res) => {
     isActive: u.isActive,
     permissions: u.permissions ?? null,
     businessId: u.businessId,
+    businessName,
+    expiresAt,
+    subscriptionExpired,
   });
 });
 

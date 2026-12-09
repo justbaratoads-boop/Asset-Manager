@@ -49,9 +49,42 @@ export const SYSTEM_LEDGERS = [
 ] as const;
 
 const verifiedSchemas = new Set<number>();
+let businessesColumnsEnsured = false;
 
 export function isSchemaVerified(businessId: number): boolean {
   return verifiedSchemas.has(businessId);
+}
+
+/**
+ * Ensures `public.businesses` has columns added after initial deployment (e.g. `expires_at`).
+ */
+export async function ensureBusinessesColumns(): Promise<void> {
+  if (businessesColumnsEnsured) return;
+  try {
+    await baseDb.execute(sql.raw(`ALTER TABLE public.businesses ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;`));
+    businessesColumnsEnsured = true;
+  } catch (err) {
+    console.error("Failed ensuring public.businesses columns:", err);
+  }
+}
+
+export function isBusinessExpired(expiresAt: Date | string | null | undefined): boolean {
+  if (!expiresAt) return false;
+  const d = new Date(expiresAt);
+  if (Number.isNaN(d.getTime())) return false;
+  return Date.now() >= d.getTime();
+}
+
+export function parseExpiryDateInput(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  // If YYYY-MM-DD date string is passed, expire at 12:00 AM IST on that date
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return new Date(`${trimmed}T00:00:00+05:30`);
+  }
+  const d = new Date(trimmed);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 async function applyRlsToSchema(schemaName: string) {
