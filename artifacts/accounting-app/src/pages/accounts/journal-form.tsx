@@ -255,7 +255,7 @@ export default function JournalForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-3xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-4xl">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <Link href="/accounts/journal">
@@ -280,8 +280,8 @@ export default function JournalForm() {
 
           {/* Lines table */}
           <div className="overflow-x-auto -mx-1 px-1 pb-1 min-h-[360px]">
-            <div className="min-w-[480px]">
-              <div className="grid grid-cols-[1fr_110px_110px_32px] sm:grid-cols-[1fr_120px_120px_32px] gap-x-2 items-center mb-1.5 px-0.5">
+            <div className="min-w-[540px]">
+              <div className="grid grid-cols-[minmax(180px,1fr)_130px_130px_36px] gap-x-2.5 items-center mb-1.5 px-0.5">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Ledger Account</span>
                 <span className="text-xs font-semibold text-sky-700 uppercase tracking-wide text-right">Dr (₹)</span>
                 <span className="text-xs font-semibold text-rose-700 uppercase tracking-wide text-right">Cr (₹)</span>
@@ -290,7 +290,7 @@ export default function JournalForm() {
 
               <div className="space-y-2">
                 {lines.map((line, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_110px_110px_32px] sm:grid-cols-[1fr_120px_120px_32px] gap-x-2 items-center relative" style={{ zIndex: lines.length - i }}>
+                  <div key={i} className="grid grid-cols-[minmax(180px,1fr)_130px_130px_36px] gap-x-2.5 items-center relative" style={{ zIndex: lines.length - i }}>
                     <LedgerCombobox
                       ledgerId={line.ledgerId}
                       partyId={line.partyId}
@@ -301,7 +301,7 @@ export default function JournalForm() {
                     />
                     <div className="flex flex-col gap-0.5">
                       <Input
-                        className="h-8 text-xs text-right"
+                        className="h-9 px-2.5 text-sm text-right tabular-nums"
                         type="number"
                         min="0"
                         step="any"
@@ -319,7 +319,7 @@ export default function JournalForm() {
                     </div>
                     <div className="flex flex-col gap-0.5">
                       <Input
-                        className="h-8 text-xs text-right"
+                        className="h-9 px-2.5 text-sm text-right tabular-nums"
                         type="number"
                         min="0"
                         step="any"
@@ -337,17 +337,17 @@ export default function JournalForm() {
                     </div>
                     <button
                       type="button"
-                      className="h-8 w-8 flex items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                      className="h-9 w-9 flex items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
                       onClick={() => removeLine(i)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 ))}
               </div>
 
               {/* Totals row */}
-              <div className="grid grid-cols-[1fr_110px_110px_32px] sm:grid-cols-[1fr_120px_120px_32px] gap-x-2 items-center mt-2 pt-2 border-t">
+              <div className="grid grid-cols-[minmax(180px,1fr)_130px_130px_36px] gap-x-2.5 items-center mt-2 pt-2 border-t">
                 <span className={`text-xs font-semibold ${balanced ? "text-green-600" : totalDr > 0 || totalCr > 0 ? "text-red-600" : "text-muted-foreground"}`}>
                   {balanced ? "✓ Balanced" : totalDr > 0 || totalCr > 0 ? `Difference: ${formatCurrency(Math.abs(totalDr - totalCr))}` : "Enter amounts above"}
                 </span>

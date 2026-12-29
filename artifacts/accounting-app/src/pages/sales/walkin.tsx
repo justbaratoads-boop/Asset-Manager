@@ -71,26 +71,86 @@ export default function WalkinSale() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-4xl">
       <div className="flex items-center gap-3">
         <ShoppingCart className="h-6 w-6 text-primary" />
         <h1 className="text-xl font-bold">Walk-in Sale</h1>
       </div>
       <Card>
         <CardContent className="p-4 space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1"><Label>Customer Name</Label><Input placeholder="Walk-in Customer" value={customerName} onChange={e => setCustomerName(e.target.value)} /></div>
             <div className="space-y-1"><Label>Date</Label><Input type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
           </div>
-          <Table>
+
+          {/* Mobile & Tablet card layout */}
+          <div className="lg:hidden space-y-3">
+            {items.map((item, i) => (
+              <div key={i} className="border rounded-lg p-3 space-y-3 bg-card shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-muted-foreground">Item {i + 1}</span>
+                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive shrink-0" onClick={() => setItems(prev => prev.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+                <Select onValueChange={v => selectStock(i, v)}>
+                  <SelectTrigger className="h-10 text-sm"><SelectValue placeholder="Select item" /></SelectTrigger>
+                  <SelectContent>
+                    {(stockItems as any[]).map((s: any) => {
+                      const phys = s.physicalStock ?? 0;
+                      return (
+                        <SelectItem key={s.id} value={String(s.id)}>
+                          <div className="flex items-center justify-between gap-3 w-full">
+                            <span className="font-medium">{s.name}</span>
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${
+                              Number(phys) < 0
+                                ? "text-red-700 bg-red-100 dark:text-red-400 dark:bg-red-950/40"
+                                : Number(phys) === 0
+                                ? "text-amber-700 bg-amber-100 dark:text-amber-400 dark:bg-amber-950/40"
+                                : "text-emerald-700 bg-emerald-100 dark:text-emerald-400 dark:bg-emerald-950/40"
+                            }`}>
+                              Stock: {phys} {s.unit || ""}
+                            </span>
+                          </div>
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+                <Input className="h-10 text-sm" placeholder="Item name" value={item.itemName} onChange={e => updateItem(i, "itemName", e.target.value)} />
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Qty</Label>
+                    <Input className="h-10 text-base px-2.5 tabular-nums" type="number" inputMode="decimal" min="0" step="any" value={item.quantity || ""} placeholder="0" onChange={e => updateItem(i, "quantity", e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Rate</Label>
+                    <Input className="h-10 text-base px-2.5 tabular-nums" type="number" inputMode="decimal" min="0" step="any" value={item.rate || ""} placeholder="0.00" onChange={e => updateItem(i, "rate", e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">GST%</Label>
+                    <Select value={String(item.gstPct)} onValueChange={v => updateItem(i, "gstPct", v)}>
+                      <SelectTrigger className="h-10 text-sm"><SelectValue /></SelectTrigger>
+                      <SelectContent>{GST_RATES.map(r => <SelectItem key={r} value={String(r)}>{r}%</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Total</Label>
+                    <div className="h-10 flex items-center justify-end font-bold text-base">{formatCurrency(item.total)}</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden lg:block overflow-x-auto">
+          <Table className="min-w-[680px]">
             <TableHeader>
               <TableRow>
-                <TableHead>Item</TableHead>
-                <TableHead>Qty</TableHead>
-                <TableHead>Rate</TableHead>
-                <TableHead>GST%</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead></TableHead>
+                <TableHead className="min-w-[200px]">Item</TableHead>
+                <TableHead className="min-w-[100px] w-28">Qty</TableHead>
+                <TableHead className="min-w-[120px] w-32">Rate</TableHead>
+                <TableHead className="min-w-[100px] w-28">GST%</TableHead>
+                <TableHead className="min-w-[110px] text-right">Total</TableHead>
+                <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -121,22 +181,23 @@ export default function WalkinSale() {
                         })}
                       </SelectContent>
                     </Select>
-                    <Input className="h-7 mt-1 text-xs" placeholder="Name" value={item.itemName} onChange={e => updateItem(i, "itemName", e.target.value)} />
+                    <Input className="h-8 mt-1 text-xs" placeholder="Name" value={item.itemName} onChange={e => updateItem(i, "itemName", e.target.value)} />
                   </TableCell>
-                  <TableCell><Input className="h-7 text-xs" type="number" inputMode="decimal" min="0" step="any" value={item.quantity} onChange={e => updateItem(i, "quantity", e.target.value)} /></TableCell>
-                  <TableCell><Input className="h-7 text-xs" type="number" inputMode="decimal" min="0" step="any" value={item.rate} onChange={e => updateItem(i, "rate", e.target.value)} /></TableCell>
+                  <TableCell><Input className="h-9 min-w-[84px] w-full px-2.5 text-sm tabular-nums" type="number" inputMode="decimal" min="0" step="any" value={item.quantity || ""} placeholder="Qty" onChange={e => updateItem(i, "quantity", e.target.value)} /></TableCell>
+                  <TableCell><Input className="h-9 min-w-[104px] w-full px-2.5 text-sm tabular-nums" type="number" inputMode="decimal" min="0" step="any" value={item.rate || ""} placeholder="Rate" onChange={e => updateItem(i, "rate", e.target.value)} /></TableCell>
                   <TableCell>
                     <Select value={String(item.gstPct)} onValueChange={v => updateItem(i, "gstPct", v)}>
-                      <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
                       <SelectContent>{GST_RATES.map(r => <SelectItem key={r} value={String(r)}>{r}%</SelectItem>)}</SelectContent>
                     </Select>
                   </TableCell>
                   <TableCell className="text-right font-medium">{formatCurrency(item.total)}</TableCell>
-                  <TableCell><Button type="button" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setItems(prev => prev.filter((_, j) => j !== i))}><Trash2 className="h-3.5 w-3.5" /></Button></TableCell>
+                  <TableCell><Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => setItems(prev => prev.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button></TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          </div>
           <Button type="button" variant="outline" size="sm" onClick={() => setItems(prev => [...prev, calc({ itemName: "", unit: "pcs", quantity: 0, rate: 0, gstPct: 18 })])}><Plus className="h-3.5 w-3.5 mr-1" />Add Item</Button>
           <div className="flex items-center gap-4 pt-4 border-t">
             <div className="space-y-1 flex-1">

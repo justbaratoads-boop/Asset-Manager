@@ -206,7 +206,7 @@ export default function ReceiptForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-lg">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
           <Button type="button" variant="ghost" size="sm" onClick={() => window.history.back()}><ArrowLeft className="h-4 w-4 mr-2" />Back</Button>
@@ -283,8 +283,8 @@ export default function ReceiptForm() {
             </div>
 
             {allocationRows.map((row, index) => (
-              <div key={row.key} className="flex items-center gap-2">
-                <div className="flex-1">
+              <div key={row.key} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <div className="flex-1 min-w-[180px]">
                   <Select value={row.ledgerId} onValueChange={v => updateRow(row.key, "ledgerId", v)}>
                     <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Select cash / bank account" /></SelectTrigger>
                     <SelectContent>{cashBankLedgers.map((l: any) => <SelectItem key={l.id} value={String(l.id)}>{l.name}</SelectItem>)}</SelectContent>
@@ -295,7 +295,7 @@ export default function ReceiptForm() {
                   value={row.amount}
                   onChange={e => updateRow(row.key, "amount", e.target.value)}
                   placeholder="0.00"
-                  className="w-32 text-right shrink-0 h-9"
+                  className="w-32 sm:w-36 min-w-[110px] px-2.5 text-right shrink-0 h-9 tabular-nums"
                 />
                 {index === 0 ? (
                   <Button type="button" size="sm" variant="outline" onClick={addRow} className="shrink-0 h-9 gap-1">
@@ -381,7 +381,7 @@ export default function ReceiptForm() {
                           placeholder="0.00"
                           value={billAmounts[bill.id] || ""}
                           onChange={e => setBillAmounts(p => ({ ...p, [bill.id]: e.target.value }))}
-                          className="h-8 text-right text-xs w-24 shrink-0"
+                          className="h-9 px-2.5 text-right text-sm w-28 sm:w-32 shrink-0 tabular-nums"
                         />
                       </div>
                     </div>

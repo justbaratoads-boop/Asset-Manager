@@ -408,15 +408,11 @@ export default function SuperAdminDashboard() {
             <p className="text-center text-muted-foreground py-10">No matching accounts found</p>
           ) : (
             <>
-              {/* Mobile view (< md) */}
-              <div className="md:hidden divide-y">
+              {/* Mobile & Portrait Tablet view (< lg) */}
+              <div className="lg:hidden divide-y">
                 {filtered.map((b) => {
                   const st = getAccountStatus(b);
-                  if (!isSuperadmin) {
-    return null;
-  }
-
-  return (
+                  return (
                     <div key={b.id} className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -470,8 +466,8 @@ export default function SuperAdminDashboard() {
                 })}
               </div>
 
-              {/* Desktop view (>= md) */}
-              <div className="hidden md:block overflow-x-auto">
+              {/* Landscape Tablet & Desktop view (>= lg) */}
+              <div className="hidden lg:block overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -487,11 +483,7 @@ export default function SuperAdminDashboard() {
                   <TableBody>
                     {filtered.map((b) => {
                       const st = getAccountStatus(b);
-                      if (!isSuperadmin) {
-    return null;
-  }
-
-  return (
+                      return (
                         <TableRow key={b.id}>
                           <TableCell className="font-mono text-xs text-muted-foreground">#{b.id}</TableCell>
                           <TableCell>

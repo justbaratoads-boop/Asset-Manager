@@ -21,16 +21,16 @@ export function Header() {
       <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden shrink-0">
+            <Button variant="ghost" size="icon" className="lg:hidden shrink-0" aria-label="Open navigation">
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-64">
-            <Sidebar onNavigate={() => setMobileOpen(false)} />
+          <SheetContent side="left" className="p-0 w-72">
+            <Sidebar className="w-full lg:w-full" onNavigate={() => setMobileOpen(false)} />
           </SheetContent>
         </Sheet>
         
-        <div className="max-w-md w-full relative hidden sm:block">
+        <div className="max-w-xs lg:max-w-sm xl:max-w-md w-full relative hidden md:block">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input 
             placeholder="Search parties, items, invoices (Alt+K)" 
@@ -104,13 +104,13 @@ export function Header() {
           </Popover>
         </div>
 
-        {/* Desktop Date Filter (>= sm) */}
-        <div className="hidden sm:flex items-center gap-1 sm:gap-2 mr-1 sm:mr-2">
+        {/* Tablet & Desktop Date Filter (>= sm) */}
+        <div className="hidden sm:flex items-center gap-1 sm:gap-1.5 mr-1 sm:mr-2">
           <Input 
             type="date" 
             value={globalFrom} 
             onChange={(e) => setGlobalFrom(e.target.value)} 
-            className="w-32 md:w-36 h-8 text-xs px-2 md:px-3" 
+            className="w-28 md:w-32 xl:w-36 h-8 text-xs px-2" 
             title="From Date (Saved automatically)"
           />
           <span className="text-muted-foreground text-xs">to</span>
@@ -118,7 +118,7 @@ export function Header() {
             type="date" 
             value={globalTo} 
             onChange={(e) => setGlobalTo(e.target.value)} 
-            className="w-32 md:w-36 h-8 text-xs px-2 md:px-3" 
+            className="w-28 md:w-32 xl:w-36 h-8 text-xs px-2" 
             title="To Date (Saved automatically)"
           />
           {hasFilter && (
@@ -134,7 +134,7 @@ export function Header() {
             </Button>
           )}
         </div>
-        <Badge variant="outline" className="hidden lg:flex text-xs font-medium text-muted-foreground border-dashed">
+        <Badge variant="outline" className="hidden md:flex whitespace-nowrap text-xs font-medium text-muted-foreground border-dashed">
           FY {fy.label}
         </Badge>
         <div className="hidden xl:flex items-center gap-2 mr-2 text-xs font-medium text-muted-foreground">

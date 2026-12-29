@@ -346,8 +346,8 @@ export default function OrderForm() {
         <CardContent>
           {errors.items && <p className="text-xs text-destructive mb-2">{errors.items}</p>}
 
-          {/* Mobile card layout */}
-          <div className="md:hidden space-y-3">
+          {/* Mobile & Tablet card layout */}
+          <div className="lg:hidden space-y-3">
             {items.map((item, i) => (
               <div key={i} className="border rounded-lg p-3 space-y-3 bg-card shadow-sm">
                 <div className="flex items-center justify-between gap-2">
@@ -409,8 +409,8 @@ export default function OrderForm() {
                     </Select>
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1"><Label className="text-xs text-muted-foreground">Qty</Label><Input className="h-10 text-base" type="number" inputMode={item.isDecimalApplicable === false ? "numeric" : "decimal"} min="0" step={item.isDecimalApplicable === false ? "1" : "any"} value={item.quantity || ""} disabled={item.unit === "n/a"} onChange={e => updateItem(i, "quantity", e.target.value)} placeholder="0" /></div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                  <div className="space-y-1"><Label className="text-xs text-muted-foreground">Qty</Label><Input className="h-10 text-base px-2.5 tabular-nums" type="number" inputMode={item.isDecimalApplicable === false ? "numeric" : "decimal"} min="0" step={item.isDecimalApplicable === false ? "1" : "any"} value={item.quantity || ""} disabled={item.unit === "n/a"} onChange={e => updateItem(i, "quantity", e.target.value)} placeholder="0" /></div>
                   <div className="space-y-1"><Label className="text-xs text-muted-foreground">Unit</Label>
                     {item.stockItemId ? (
                       <div className="h-10 flex items-center gap-1.5 px-2 bg-muted rounded-md border text-sm text-muted-foreground"><Lock className="h-3 w-3 shrink-0" />{item.unit}</div>
@@ -418,8 +418,8 @@ export default function OrderForm() {
                       <UnitSelect value={item.unit} onChange={v => updateItem(i, "unit", v)} className="h-10" />
                     )}
                   </div>
-                  <div className="space-y-1"><Label className="text-xs text-muted-foreground">Rate</Label><Input className="h-10 text-base" type="number" inputMode="decimal" min="0" step="any" value={item.rate || ""} onChange={e => updateItem(i, "rate", e.target.value)} placeholder="0.00" /></div>
-                  <div className="space-y-1"><Label className="text-xs text-muted-foreground">Disc%</Label><Input className="h-10 text-base" type="number" inputMode="decimal" min="0" max="100" value={item.discountPct || ""} onChange={e => updateItem(i, "discountPct", e.target.value)} placeholder="0" /></div>
+                  <div className="space-y-1"><Label className="text-xs text-muted-foreground">Rate</Label><Input className="h-10 text-base px-2.5 tabular-nums" type="number" inputMode="decimal" min="0" step="any" value={item.rate || ""} onChange={e => updateItem(i, "rate", e.target.value)} placeholder="0.00" /></div>
+                  <div className="space-y-1"><Label className="text-xs text-muted-foreground">Disc%</Label><Input className="h-10 text-base px-2.5 tabular-nums" type="number" inputMode="decimal" min="0" max="100" value={item.discountPct || ""} onChange={e => updateItem(i, "discountPct", e.target.value)} placeholder="0" /></div>
                   {/* Per-item GST Type toggle */}
                   <div className="col-span-2 space-y-1">
                     <Label className="text-xs text-muted-foreground">GST Type</Label>
@@ -460,19 +460,19 @@ export default function OrderForm() {
             </div>
           </div>
 
-          {/* Desktop table layout */}
-          <div className="hidden md:block">
-            <Table>
+          {/* Desktop & Landscape Tablet table layout */}
+          <div className="hidden lg:block overflow-x-auto">
+            <Table className="min-w-[820px]">
               <TableHeader>
                 <TableRow>
                   <TableHead className="min-w-[200px]">Item</TableHead>
-                  <TableHead className="w-24">Qty</TableHead>
-                  <TableHead className="w-20">Unit</TableHead>
-                  <TableHead className="w-28">Rate</TableHead>
-                  <TableHead className="w-20">Disc%</TableHead>
-                  <TableHead className="w-32">GST Type / %</TableHead>
-                  <TableHead className="w-28 text-right">Total</TableHead>
-                  <TableHead className="w-8"></TableHead>
+                  <TableHead className="min-w-[100px] w-28">Qty</TableHead>
+                  <TableHead className="min-w-[92px] w-24">Unit</TableHead>
+                  <TableHead className="min-w-[120px] w-32">Rate</TableHead>
+                  <TableHead className="min-w-[88px] w-24">Disc%</TableHead>
+                  <TableHead className="min-w-[128px] w-36">GST Type / %</TableHead>
+                  <TableHead className="min-w-[104px] w-28 text-right">Total</TableHead>
+                  <TableHead className="w-10"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -534,14 +534,14 @@ export default function OrderForm() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell><Input className="h-9 text-sm" type="number" min="0" step={item.isDecimalApplicable === false ? "1" : "any"} inputMode={item.isDecimalApplicable === false ? "numeric" : "decimal"} value={item.quantity || ""} disabled={item.unit === "n/a"} onChange={e => updateItem(i, "quantity", e.target.value)} /></TableCell>
+                    <TableCell><Input className="h-9 min-w-[84px] w-full px-2.5 text-sm tabular-nums" type="number" min="0" step={item.isDecimalApplicable === false ? "1" : "any"} inputMode={item.isDecimalApplicable === false ? "numeric" : "decimal"} value={item.quantity || ""} disabled={item.unit === "n/a"} onChange={e => updateItem(i, "quantity", e.target.value)} placeholder="Qty" /></TableCell>
                     <TableCell>{item.stockItemId ? (
-                      <div className="h-9 flex items-center gap-1 px-2 bg-muted rounded border text-sm text-muted-foreground"><Lock className="h-3 w-3 shrink-0" />{item.unit}</div>
+                      <div className="h-9 flex items-center gap-1 px-2 bg-muted rounded border text-sm text-muted-foreground whitespace-nowrap"><Lock className="h-3 w-3 shrink-0" />{item.unit}</div>
                     ) : (
                       <UnitSelect value={item.unit} onChange={v => updateItem(i, "unit", v)} className="h-9" />
                     )}</TableCell>
-                    <TableCell><Input className="h-9 text-sm" type="number" min="0" step="any" value={item.rate || ""} onChange={e => updateItem(i, "rate", e.target.value)} /></TableCell>
-                    <TableCell><Input className="h-9 text-sm" type="number" min="0" max="100" value={item.discountPct || ""} onChange={e => updateItem(i, "discountPct", e.target.value)} /></TableCell>
+                    <TableCell><Input className="h-9 min-w-[104px] w-full px-2.5 text-sm tabular-nums" type="number" inputMode="decimal" min="0" step="any" value={item.rate || ""} onChange={e => updateItem(i, "rate", e.target.value)} placeholder="Rate" /></TableCell>
+                    <TableCell><Input className="h-9 min-w-[76px] w-full px-2 text-sm tabular-nums" type="number" inputMode="decimal" min="0" max="100" value={item.discountPct || ""} onChange={e => updateItem(i, "discountPct", e.target.value)} placeholder="0" /></TableCell>
                     <TableCell>
                       <div className="space-y-1">
                         <GstToggle value={item.gstInclusive} onChange={v => updateItem(i, "gstInclusive", v)} />

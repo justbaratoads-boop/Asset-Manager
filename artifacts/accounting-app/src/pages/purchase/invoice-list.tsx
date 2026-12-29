@@ -527,12 +527,12 @@ export default function PurchaseInvoiceList() {
         )}
       </div>
 
-      {/* Mobile card list */}
-      <div className="md:hidden space-y-3">
+      {/* Mobile & Portrait Tablet card list */}
+      <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-3">
         {isLoading ? (
-          <div className="text-center text-muted-foreground py-10">Loading...</div>
+          <div className="col-span-full text-center text-muted-foreground py-10">Loading...</div>
         ) : list.length === 0 ? (
-          <div className="text-center text-muted-foreground py-10">No purchase invoices</div>
+          <div className="col-span-full text-center text-muted-foreground py-10">No purchase invoices</div>
         ) : paginated.map((inv: any) => (
           <Card key={inv.id}>
             <CardContent className="p-4 space-y-3">
@@ -581,12 +581,12 @@ export default function PurchaseInvoiceList() {
           </Card>
         ))}
       </div>
-      <div className="md:hidden">
+      <div className="lg:hidden">
         <Pagination total={list.length} page={page} pageSize={PAGE_SIZE} onPageChange={setPage} />
       </div>
 
-      {/* Desktop table */}
-      <Card className="hidden md:block">
+      {/* Desktop & Landscape Tablet table */}
+      <Card className="hidden lg:block">
         <CardContent className="p-4">
           <Table>
             <TableHeader>

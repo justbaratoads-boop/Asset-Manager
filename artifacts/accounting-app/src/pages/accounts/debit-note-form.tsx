@@ -393,8 +393,8 @@ export default function DebitNoteForm() {
         <span className="text-sm text-muted-foreground">(Purchase Return — stock decreases)</span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="lg:col-span-2">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <Card className="xl:col-span-2">
           <CardContent className="p-4 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
@@ -423,8 +423,8 @@ export default function DebitNoteForm() {
 
             {errors.items && <p className="text-xs text-destructive">{errors.items}</p>}
 
-            {/* Mobile card layout */}
-            <div className="md:hidden space-y-3">
+            {/* Mobile & Tablet card layout */}
+            <div className="lg:hidden space-y-3">
               {computedItems.map((item, i) => (
                 <div key={i} className="border rounded-lg p-3 space-y-3 bg-card shadow-sm">
                   <div className="flex items-center justify-between gap-2">
@@ -483,10 +483,10 @@ export default function DebitNoteForm() {
                       </Select>
                     </div>
                   )}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">Qty</Label>
-                      <Input className="h-10 text-base" type="number" inputMode={item.isDecimalApplicable === false ? "numeric" : "decimal"} min="0" step={item.isDecimalApplicable === false ? "1" : "any"} value={item.quantity || ""} disabled={item.unit === "n/a"} onChange={e => updateItem(i, "quantity", e.target.value)} placeholder="0" />
+                      <Input className="h-10 text-base px-2.5 tabular-nums" type="number" inputMode={item.isDecimalApplicable === false ? "numeric" : "decimal"} min="0" step={item.isDecimalApplicable === false ? "1" : "any"} value={item.quantity || ""} disabled={item.unit === "n/a"} onChange={e => updateItem(i, "quantity", e.target.value)} placeholder="0" />
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">Unit</Label>
@@ -498,7 +498,7 @@ export default function DebitNoteForm() {
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">Rate</Label>
-                      <Input className="h-10 text-base" type="number" inputMode="decimal" min="0" step="any" value={item.rate || ""} onChange={e => updateItem(i, "rate", e.target.value)} placeholder="0.00" />
+                      <Input className="h-10 text-base px-2.5 tabular-nums" type="number" inputMode="decimal" min="0" step="any" value={item.rate || ""} onChange={e => updateItem(i, "rate", e.target.value)} placeholder="0.00" />
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">GST Type</Label>
@@ -528,19 +528,19 @@ export default function DebitNoteForm() {
               <Button type="button" variant="outline" className="w-full h-10" onClick={() => setItems(prev => [...prev, blankItem()])}><Plus className="h-4 w-4 mr-2" />Add Item</Button>
             </div>
 
-            {/* Desktop table layout */}
-            <div className="hidden md:block">
-              <Table>
+            {/* Desktop & Landscape Tablet table layout */}
+            <div className="hidden lg:block overflow-x-auto">
+              <Table className="min-w-[820px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Item</TableHead>
-                    <TableHead className="w-24">Qty</TableHead>
-                    <TableHead className="w-24">Unit</TableHead>
-                    <TableHead className="w-28">Rate</TableHead>
-                    <TableHead className="w-32">GST Type / %</TableHead>
-                    <TableHead className="w-28 text-right">Taxable</TableHead>
-                    <TableHead className="w-28 text-right">Total</TableHead>
-                    <TableHead className="w-8"></TableHead>
+                    <TableHead className="min-w-[200px]">Item</TableHead>
+                    <TableHead className="min-w-[100px] w-28">Qty</TableHead>
+                    <TableHead className="min-w-[92px] w-24">Unit</TableHead>
+                    <TableHead className="min-w-[120px] w-32">Rate</TableHead>
+                    <TableHead className="min-w-[128px] w-36">GST Type / %</TableHead>
+                    <TableHead className="min-w-[100px] w-28 text-right">Taxable</TableHead>
+                    <TableHead className="min-w-[104px] w-28 text-right">Total</TableHead>
+                    <TableHead className="w-10"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -600,13 +600,13 @@ export default function DebitNoteForm() {
                           </div>
                         )}
                       </TableCell>
-                      <TableCell><Input className="h-7 text-xs" type="number" inputMode={item.isDecimalApplicable === false ? "numeric" : "decimal"} min="0" step={item.isDecimalApplicable === false ? "1" : "any"} value={item.quantity || ""} disabled={item.unit === "n/a"} onChange={e => updateItem(i, "quantity", e.target.value)} /></TableCell>
+                      <TableCell><Input className="h-9 min-w-[84px] w-full px-2.5 text-sm tabular-nums" type="number" inputMode={item.isDecimalApplicable === false ? "numeric" : "decimal"} min="0" step={item.isDecimalApplicable === false ? "1" : "any"} value={item.quantity || ""} disabled={item.unit === "n/a"} onChange={e => updateItem(i, "quantity", e.target.value)} placeholder="Qty" /></TableCell>
                       <TableCell>{item.stockItemId ? (
-                        <div className="h-7 flex items-center gap-1 px-2 bg-muted rounded border text-xs text-muted-foreground"><Lock className="h-3 w-3 shrink-0" />{item.unit}</div>
+                        <div className="h-9 flex items-center gap-1 px-2 bg-muted rounded border text-sm text-muted-foreground whitespace-nowrap"><Lock className="h-3 w-3 shrink-0" />{item.unit}</div>
                       ) : (
-                        <UnitSelect value={item.unit} onChange={v => updateItem(i, "unit", v)} className="h-7" />
+                        <UnitSelect value={item.unit} onChange={v => updateItem(i, "unit", v)} className="h-9" />
                       )}</TableCell>
-                      <TableCell><Input className="h-7 text-xs" type="number" inputMode="decimal" min="0" step="any" value={item.rate || ""} onChange={e => updateItem(i, "rate", e.target.value)} /></TableCell>
+                      <TableCell><Input className="h-9 min-w-[104px] w-full px-2.5 text-sm tabular-nums" type="number" inputMode="decimal" min="0" step="any" value={item.rate || ""} onChange={e => updateItem(i, "rate", e.target.value)} placeholder="Rate" /></TableCell>
                       <TableCell>
                         <div className="space-y-1">
                           <div className="flex rounded overflow-hidden border text-[10px] font-medium max-w-[80px]">

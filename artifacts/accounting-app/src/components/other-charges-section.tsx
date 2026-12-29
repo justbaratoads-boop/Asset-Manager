@@ -188,8 +188,8 @@ export function OtherChargesSection({ charges, onChange, ledgers = [] }: Props) 
         return (
           <div key={i} className="flex flex-wrap gap-2 items-center">
 
-            {/* Ledger selector — takes all available space, min 220px so text is always readable */}
-            <div className="flex-1 min-w-[220px]">
+            {/* Ledger selector — takes all available space, min 200px so text is always readable */}
+            <div className="flex-1 min-w-[200px] sm:min-w-[220px]">
               <LedgerSelect
                 value={{ ledgerId: charge.ledgerId, ledgerName: charge.ledgerName }}
                 onChange={(ledgerId, ledgerName, ledger) => update(i, { 
@@ -207,7 +207,7 @@ export function OtherChargesSection({ charges, onChange, ledgers = [] }: Props) 
               type="button"
               onClick={() => toggleType(i)}
               title={isDeduct ? "Currently deducting — click to switch to Add" : "Currently adding — click to switch to Deduct"}
-              className={`h-9 w-20 shrink-0 rounded border text-xs font-semibold transition-colors focus:outline-none focus:ring-1 focus:ring-ring
+              className={`h-9 w-24 shrink-0 rounded border text-xs font-semibold transition-colors focus:outline-none focus:ring-1 focus:ring-ring
                 ${isDeduct
                   ? "border-red-300 bg-red-50 text-red-600 hover:bg-red-100"
                   : "border-green-300 bg-green-50 text-green-700 hover:bg-green-100"
@@ -217,7 +217,7 @@ export function OtherChargesSection({ charges, onChange, ledgers = [] }: Props) 
             </button>
 
             {/* Amount */}
-            <div className="relative w-28 shrink-0">
+            <div className="relative w-32 sm:w-36 shrink-0">
               <span className={`absolute left-3 top-1/2 -translate-y-1/2 text-sm pointer-events-none font-medium
                 ${isDeduct ? "text-red-500" : "text-muted-foreground"}`}>₹</span>
               <Input
@@ -228,7 +228,7 @@ export function OtherChargesSection({ charges, onChange, ledgers = [] }: Props) 
                 value={charge.amount || ""}
                 onChange={e => update(i, { amount: Number(e.target.value) || 0 })}
                 placeholder="0.00"
-                className={`pl-7 h-9 text-sm ${isDeduct ? "text-red-600" : ""}`}
+                className={`pl-7 pr-2.5 h-9 text-sm tabular-nums ${isDeduct ? "text-red-600" : ""}`}
               />
             </div>
 

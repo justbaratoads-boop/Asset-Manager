@@ -179,7 +179,7 @@ export default function ContraForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 max-w-2xl">
+    <form onSubmit={handleSubmit} className="space-y-4 max-w-3xl">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
@@ -199,7 +199,7 @@ export default function ContraForm() {
       <Card>
         <CardContent className="p-5 space-y-6">
           {/* Date */}
-          <div className="space-y-1.5 w-48">
+          <div className="space-y-1.5 w-full sm:w-56">
             <Label>Date</Label>
             <Input type="date" value={date} onChange={e => setDate(e.target.value)} />
           </div>
@@ -256,7 +256,7 @@ export default function ContraForm() {
                 <button type="button" onClick={() => setAmount(Number(Math.ceil(Number(amount))))} className="text-[10px] text-primary hover:underline font-medium">↑ Round Up</button>
               )}
             </div>
-            <div className="relative w-48">
+            <div className="relative w-full sm:w-56">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">₹</span>
               <Input
                 type="number"
@@ -266,7 +266,7 @@ export default function ContraForm() {
                 placeholder="0.00"
                 value={amount || ""}
                 onChange={e => setAmount(Number(e.target.value))}
-                className="pl-7"
+                className="pl-7 tabular-nums"
               />
             </div>
           </div>

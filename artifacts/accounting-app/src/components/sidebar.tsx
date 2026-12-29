@@ -280,11 +280,11 @@ function SidebarSep({ label }: { label?: string }) {
   );
 }
 
-export function Sidebar({ onNavigate }: { onNavigate?: () => void } = {}) {
+export function Sidebar({ onNavigate, className }: { onNavigate?: () => void; className?: string } = {}) {
   const { logout, user } = useAuth();
 
   return (
-    <div className="flex w-64 flex-col bg-sidebar border-r border-sidebar-border h-screen sticky top-0">
+    <div className={cn("flex w-64 lg:w-56 xl:w-64 flex-col bg-sidebar border-r border-sidebar-border h-screen sticky top-0", className)}>
       <div className="h-14 flex items-center px-4 border-b border-sidebar-border bg-sidebar">
         <div className="flex items-center gap-2 font-bold text-sidebar-foreground text-lg tracking-tight">
           <div className="w-8 h-8 bg-primary rounded flex items-center justify-center text-primary-foreground text-xs font-bold">
